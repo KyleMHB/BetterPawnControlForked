@@ -61,6 +61,7 @@ This fork inherits the original Better Pawn Control MIT license.
 
 
 [h1]Links[/h1]
+[url=https://discord.gg/jSdyTbSYWQ][img]https://img.shields.io/badge/Join_the_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white[/img][/url]
 Support me on Ko-fi. This does not imply endorsement by the original authors.
 
 [url=https://ko-fi.com/I7L525WMJ6][img]https://img.shields.io/badge/Support_me_on_Ko--fi-72a4f2?style=for-the-badge&logo=kofi&logoColor=white[/img][/url]
