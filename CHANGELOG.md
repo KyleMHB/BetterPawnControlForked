@@ -17,6 +17,7 @@
 ### Fixed
 
 - Fixed Schedule reopening so colonist areas and timetables edited through other interfaces remain in effect. Explicit preset actions still apply saved values.
+- Fixed a cyclic load-order error when sorting a modlist with Achtung!, Vehicle Map Framework and Progression: Education. Better Pawn Control Forked no longer needs to load after Progression: Education.
 
 ## 2.9.2 - 2026-10-06
 
