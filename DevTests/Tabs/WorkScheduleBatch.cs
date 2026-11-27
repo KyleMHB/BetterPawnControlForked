@@ -84,18 +84,24 @@ public class WorkScheduleBatch : Batch
         var work0 = Work.Find(0);
         var workB = Work.Add(WorkPreset);
         foreach (var p in pawns) ApplyWork(p, second, WorkA);
-        Work.Select(pawns, workB);
-        foreach (var p in pawns) ApplyWork(p, second, WorkB);
-        ctx.Setup($"Developer added Work preset '{WorkPreset}' (id {BpcTab.Id(workB)}), set both colonists to {WorkA} under preset 0 and {WorkB} under '{WorkPreset}'");
-        Work.Select(pawns, work0);
-        bool backA = pawns.All(p => ReadWork(p, second) == WorkA) && BpcTab.Id(Work.Active) == 0;
-        string afterBack = Describe(pawns, p => ReadWork(p, second).ToString());
-        Work.Select(pawns, workB);
-        bool againB = pawns.All(p => ReadWork(p, second) == WorkB) && BpcTab.Id(Work.Active) == BpcTab.Id(workB);
-        ctx.Begin("bpc.work-switch").Expect("afterPreset0", $"{WorkA} for both").Expect("afterPresetB", $"{WorkB} for both").Subject(pawns.ToArray())
-            .Observe("afterPreset0", afterBack).Observe("afterPresetB", Describe(pawns, p => ReadWork(p, second).ToString()))
-            .Observe("activePolicy", Work.Active.label)
-            .Check(backA && againB, "selecting a Work preset did not restore its saved priorities or become active");
+        // Large mod lists can change priorities as they are set (Lumen Stones large-mod-list recipe); that is not a BPC result.
+        bool workHeld = Kit.Require(ctx, "bpc.work-switch", (pawns.All(p => ReadWork(p, second) == WorkA),
+            $"priorities keep the values set ({Describe(pawns, p => ReadWork(p, second).ToString())} after setting {WorkA}); another mod may change them"));
+        if (workHeld)
+        {
+            Work.Select(pawns, workB);
+            foreach (var p in pawns) ApplyWork(p, second, WorkB);
+            ctx.Setup($"Developer added Work preset '{WorkPreset}' (id {BpcTab.Id(workB)}), set both colonists to {WorkA} under preset 0 and {WorkB} under '{WorkPreset}'");
+            Work.Select(pawns, work0);
+            bool backA = pawns.All(p => ReadWork(p, second) == WorkA) && BpcTab.Id(Work.Active) == 0;
+            string afterBack = Describe(pawns, p => ReadWork(p, second).ToString());
+            Work.Select(pawns, workB);
+            bool againB = pawns.All(p => ReadWork(p, second) == WorkB) && BpcTab.Id(Work.Active) == BpcTab.Id(workB);
+            ctx.Begin("bpc.work-switch").Expect("afterPreset0", $"{WorkA} for both").Expect("afterPresetB", $"{WorkB} for both").Subject(pawns.ToArray())
+                .Observe("afterPreset0", afterBack).Observe("afterPresetB", Describe(pawns, p => ReadWork(p, second).ToString()))
+                .Observe("activePolicy", Work.Active.label)
+                .Check(backA && againB, "selecting a Work preset did not restore its saved priorities or become active");
+        }
         Work.Select(pawns, work0);
 
         // Schedule: preset 0 keeps area A and an all-"anything" day, preset B keeps area B and a sleep/work day.
@@ -123,6 +129,12 @@ public class WorkScheduleBatch : Batch
         Schedule.Select(pawns, schedule0);
 
         // Emergency: level 1 uses preset B for Work and Schedule; turning it on applies both.
+        if (!workHeld)
+        {
+            foreach (var id in new[] { "bpc.emergency-on", "bpc.emergency-reload", "bpc.emergency-off" })
+                ctx.Begin(id).Skip("work priorities do not keep the values the test sets", CoverageReasons.SetupFailed);
+            yield break;
+        }
         BpcEmergency.PolicyFor(1, "work"); // creates the emergency levels if the save has none yet
         BpcEmergency.SetPolicy(1, "work", workB);
         BpcEmergency.SetPolicy(1, "restrict", scheduleB);
@@ -156,6 +168,7 @@ public class WorkScheduleBatch : Batch
 
     private IEnumerable<Wait> Reloaded(BatchContext ctx)
     {
+        if (ctx.Recall("pawns") == null) yield break; // the first segment stopped before saving its state
         var ids = ctx.Recall("pawns").Split(',');
         var pawns = ctx.Map.mapPawns.AllPawnsSpawned.Where(p => ids.Contains(p.ThingID)).ToList();
         var second = DefDatabase<WorkTypeDef>.GetNamed(ctx.Recall("second"));
