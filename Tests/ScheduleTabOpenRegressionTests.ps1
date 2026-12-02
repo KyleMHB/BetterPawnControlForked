@@ -72,6 +72,7 @@ namespace BetterPawnControlForked {
   public ScheduleLink(int zone, Pawn pawn, Area area, List<TimeAssignmentDef> times, int mapId) {
    this.zone = zone; colonist = pawn; this.area = area; schedule = times == null ? null : new(times); this.mapId = mapId;
   }
+  public ScheduleLink(ScheduleLink link) : this(link.zone, link.colonist, link.area, link.schedule, link.mapId) {}
   public void RepairSchedule() { if (schedule.Count != 24) throw new Exception("Expected a complete timetable."); }
  }
  public static class PawnCompatibility {
