@@ -36,7 +36,20 @@ namespace BetterPawnControlForked
             }
 
             var harmony = new Harmony("KyleMHB.BetterPawnControlForked");
-            harmony.PatchAll();
+
+            // Patch one class at a time so a target changed by a game or mod update
+            // disables only that feature instead of aborting all remaining patches.
+            foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(Widget_ModsAvailable).Assembly))
+            {
+                try
+                {
+                    harmony.CreateClassProcessor(type).Patch();
+                }
+                catch (Exception exception)
+                {
+                    Log.Error("[BPC] Failed to apply patch " + type.FullName + "; that feature is disabled. " + exception);
+                }
+            }
         }
 
         public static bool AnimalTabAvailable

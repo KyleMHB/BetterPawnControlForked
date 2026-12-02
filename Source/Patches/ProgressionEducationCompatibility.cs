@@ -31,11 +31,42 @@ namespace BetterPawnControlForked.Patches
             }
         }
 
+        private static bool setPawnSchedulesResolved;
+        private static MethodBase setPawnSchedulesMethod;
+
         internal static MethodBase SetPawnSchedulesMethod()
         {
-            return TimeAssignmentUtilityType == null
-                ? null
-                : AccessTools.Method(TimeAssignmentUtilityType, "SetPawnSchedules");
+            if (setPawnSchedulesResolved)
+            {
+                return setPawnSchedulesMethod;
+            }
+
+            setPawnSchedulesResolved = true;
+            if (TimeAssignmentUtilityType == null)
+            {
+                return null;
+            }
+
+            // Match by shape rather than a full signature: the prefix only relies on
+            // (studyGroup, List<Pawn> participants, ...), and a by-name lookup throws
+            // if Progression: Education ever adds an overload.
+            List<MethodInfo> candidates = AccessTools.GetDeclaredMethods(TimeAssignmentUtilityType)
+                .Where(method => method.Name == "SetPawnSchedules")
+                .Where(method =>
+                {
+                    ParameterInfo[] parameters = method.GetParameters();
+                    return parameters.Length >= 2 && parameters[1].ParameterType == typeof(List<Pawn>);
+                })
+                .ToList();
+
+            if (candidates.Count != 1)
+            {
+                Disable("SetPawnSchedules signature not recognised (" + candidates.Count + " matches)", null);
+                return null;
+            }
+
+            setPawnSchedulesMethod = candidates[0];
+            return setPawnSchedulesMethod;
         }
 
         internal static bool SyncBpcClassSchedule(object[] args)
@@ -186,7 +217,7 @@ namespace BetterPawnControlForked.Patches
             return default(T);
         }
 
-        private static void Disable(string reason, Exception exception)
+        internal static void Disable(string reason, Exception exception)
         {
             disabled = true;
             if (failureLogged)
@@ -195,7 +226,8 @@ namespace BetterPawnControlForked.Patches
             }
 
             failureLogged = true;
-            Log.Warning("[BPC] Progression: Education integration disabled: " + reason + ". " + exception.GetBaseException().Message);
+            string detail = exception == null ? string.Empty : " " + exception.GetBaseException().Message;
+            Log.Warning("[BPC] Progression: Education integration disabled: " + reason + "." + detail);
         }
 
 
@@ -216,7 +248,16 @@ namespace BetterPawnControlForked.Patches
 
         public static bool Prefix(object[] __args)
         {
-            return ProgressionEducationCompatibility.SyncBpcClassSchedule(__args);
+            try
+            {
+                return ProgressionEducationCompatibility.SyncBpcClassSchedule(__args);
+            }
+            catch (Exception exception)
+            {
+                // Let Progression: Education schedule the class itself rather than break it.
+                ProgressionEducationCompatibility.Disable("schedule sync failed", exception);
+                return true;
+            }
         }
     }
 
