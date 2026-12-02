@@ -15,13 +15,14 @@ internal sealed class BpcTab
     private static readonly FieldInfo PolicyId = AccessTools.Field(typeof(Policy), "id");
 
     public readonly string Name;
+    private readonly Type manager;
     private readonly PropertyInfo policiesProp, linksProp;
     private readonly MethodInfo getActive, saveState, loadStateFull;
 
     public BpcTab(string managerName, Type linkType)
     {
         Name = managerName;
-        var manager = AccessTools.TypeByName("BetterPawnControlForked." + managerName)
+        manager = AccessTools.TypeByName("BetterPawnControlForked." + managerName)
             ?? throw new InvalidOperationException(managerName + " not found");
         var baseType = AccessTools.TypeByName("BetterPawnControlForked.Manager`1").MakeGenericType(linkType);
         policiesProp = baseType.GetProperty("policies", Static) ?? throw new InvalidOperationException(managerName + ".policies not found");
@@ -44,6 +45,16 @@ internal sealed class BpcTab
         Policies.Add(policy);
         return policy;
     }
+
+    public IList Links => (IList)linksProp.GetValue(null);
+    public IList Clipboard => (IList)(manager.GetProperty("clipboard", Static) ?? throw new InvalidOperationException(Name + ".clipboard not found")).GetValue(null);
+
+    // The Manage Policies dialog's Copy and Paste buttons for this tab.
+    public void Copy() => Invoke("CopyToClipboard");
+    public void Paste() => Invoke("PasteToActivePolicy");
+
+    private void Invoke(string method) =>
+        (manager.GetMethod(method, Static, null, Type.EmptyTypes, null) ?? throw new InvalidOperationException(Name + "." + method + " not found")).Invoke(null, null);
 
     // The tab's active-policy button saves the current state, then the chosen menu option loads the policy.
     public void Select(List<Pawn> pawns, Policy policy)

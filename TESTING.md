@@ -208,4 +208,23 @@ python tools/bpc_test.py run bpc-work-schedule --seed 1
 ```
 
 - **2026-11-09, run `20261109-192905-bpc-work-schedule-s1`:** 5 of 5 passed. RimWorld 1.7.5000 rev1275, seed 1; installed mod unchanged from the `bpc-assign` run. The second work type was Cleaning. Preset 0 restored Hauling 1/Cleaning 3, area A and an all-Anything day; preset B restored Hauling 4/Cleaning 1, area B and 8 Sleep hours followed by Work.
-- **Not covered:** emergency presets for Assign, Animals, Mechs and other tabs. Also not covered: changes made since BPC last saved. The emergency toggle records which presets were active but doesn't save the colonists' current state first, so turning it off brings back each preset's last saved state. Whether that should change is a design question. Also not covered: Schedule opening and closing with external edits, paste, deleted emergency presets, multiple maps and optional integrations.
+- **2026-12-02, 2.9.3 (`6dd935e`):** `bpc-assign` 7 of 7 and `bpc-work-schedule` 5 of 5 passed (runs `20261202-190513-bpc-assign-s1-c26d52aa` and `20261202-190537-bpc-work-schedule-s1-8e77d57b`), seed 1, mod set `default`. No startup errors named the mod. The previous installation was backed up to `.scratch/devtests-2026-12-02/previous-runtime.zip` before the runtime folders were copied from the working tree. These batches do not exercise the 2.9.3 paste, Weapons Tab Reborn default or caravan-arrival fixes; `bpc-fixes` below does.
+- **Not covered:** emergency presets for Assign, Animals, Mechs and other tabs. Also not covered: changes made since BPC last saved. The emergency toggle records which presets were active but doesn't save the colonists' current state first, so turning it off brings back each preset's last saved state. Whether that should change is a design question. Also not covered: Schedule opening and closing with external edits, deleted emergency presets, real multiple maps and optional integrations. `bpc-fixes` covers Work paste.
+
+### Batch `bpc-fixes`
+
+Same `default` mod set. It guards the 2.9.3 fixes from the 2026-12-02 review (AUDIT-001, AUDIT-002 and AUDIT-010):
+
+- **`bpc.paste-repeat`:** copying preset 0 and pasting it into preset B, then into preset C, leaves both B and C with a link per colonist and the clipboard still on preset 0. The colonists take preset 0's priorities after each paste.
+- **`bpc.paste-map-scope`:** a preset-0 link and a preset-C link for another map id survive copy and paste. The clipboard holds only current-map links.
+- **`bpc.caravan-no-map`:** the caravan-arrival postfix throws nothing for an unspawned settlement with no map, or for the home map.
+- **`bpc.wtb-default-unset`:** the default weapons loadout id is -1 on a new colony, and a saved 0 loads back as -1.
+
+The cases are mechanical. They call the Work tab's flow and the Copy and Paste methods, invoke the caravan postfix directly and set the saved default in BPC state. They don't click the UI, travel a caravan or load Weapons Tab Reborn. The other-map links use a fake map id, not a second real map.
+
+```powershell
+python tools/bpc_test.py run bpc-fixes --seed 1
+```
+
+- **2026-12-02, 2.9.3 (`6dd935e`), run `20261202-191121-bpc-fixes-s1-dee6b71e`:** 4 of 4 passed, seed 1. B and C each had 2 links, clipboard zones `0,0`, and both colonists showed Hauling 1/second 3 after each paste. Both other-map links survived. The postfix threw nothing for either parent. The default loadout id was -1 on the new colony and after reloading a saved 0.
+- **Not run against 2.9.2.** The cases were written after the fixes and have not been shown to fail on the old code.
