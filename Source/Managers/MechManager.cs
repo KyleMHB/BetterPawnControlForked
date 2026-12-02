@@ -272,10 +272,11 @@ namespace BetterPawnControlForked
 
             Policy policy = GetActivePolicy();
 
+            int currentMap = Find.CurrentMap.uniqueID;
             MechManager.clipboard.Clear();
             foreach (MechLink link in MechManager.links)
             {
-                if (link.zone == policy.id)
+                if (link.zone == policy.id && link.mapId == currentMap)
                 {
                     MechManager.clipboard.Add(new MechLink(link));
                 }
@@ -287,13 +288,22 @@ namespace BetterPawnControlForked
             Policy policy = GetActivePolicy();
             if (!MechManager.clipboard.NullOrEmpty() && MechManager.clipboard[0].zone != policy.id)
             {
-                MechManager.links.RemoveAll(x => x.zone == policy.id);
+                // Paste copies of the clipboard so it can be pasted again, and only touch the current map.
+                int currentMap = Find.CurrentMap.uniqueID;
+                List<Pawn> pawns = Mechs().ToList();
+                MechManager.links.RemoveAll(x => x.zone == policy.id && x.mapId == currentMap);
                 foreach (MechLink copiedLink in MechManager.clipboard)
                 {
-                    copiedLink.zone = policy.id;
-                    MechManager.links.Add(copiedLink);
+                    if (!pawns.Contains(copiedLink.mech))
+                    {
+                        continue;
+                    }
+                    MechLink pastedLink = new MechLink(copiedLink);
+                    pastedLink.zone = policy.id;
+                    pastedLink.mapId = currentMap;
+                    MechManager.links.Add(pastedLink);
                 }
-                MechManager.LoadState(links, Mechs().ToList(), policy);
+                MechManager.LoadState(links, pawns, policy);
             }
         }
 

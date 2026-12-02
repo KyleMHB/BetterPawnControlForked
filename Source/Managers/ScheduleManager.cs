@@ -323,10 +323,11 @@ namespace BetterPawnControlForked
             //    ScheduleManager.clipboard = new List<ScheduleLink>();
             //}
 
+            int currentMap = Find.CurrentMap.uniqueID;
             ScheduleManager.clipboard.Clear();
             foreach (ScheduleLink link in ScheduleManager.links)
             {
-                if (link.zone == policy.id)
+                if (link.zone == policy.id && link.mapId == currentMap)
                 {
                     ScheduleManager.clipboard.Add(new ScheduleLink(link));
                 }
@@ -337,13 +338,22 @@ namespace BetterPawnControlForked
             Policy policy = GetActivePolicy();
             if (!ScheduleManager.clipboard.NullOrEmpty() && ScheduleManager.clipboard[0].zone != policy.id)
             {
-                ScheduleManager.links.RemoveAll(x => x.zone == policy.id);
+                // Paste copies of the clipboard so it can be pasted again, and only touch the current map.
+                int currentMap = Find.CurrentMap.uniqueID;
+                List<Pawn> pawns = ScheduleManager.Colonists().Where(PawnCompatibility.SupportsSchedule).ToList();
+                ScheduleManager.links.RemoveAll(x => x.zone == policy.id && x.mapId == currentMap);
                 foreach (ScheduleLink copiedLink in ScheduleManager.clipboard)
                 {
-                    copiedLink.zone = policy.id;
-                    ScheduleManager.links.Add(copiedLink);
+                    if (!pawns.Contains(copiedLink.colonist))
+                    {
+                        continue;
+                    }
+                    ScheduleLink pastedLink = new ScheduleLink(copiedLink);
+                    pastedLink.zone = policy.id;
+                    pastedLink.mapId = currentMap;
+                    ScheduleManager.links.Add(pastedLink);
                 }
-                ScheduleManager.LoadState(links, ScheduleManager.Colonists().Where(PawnCompatibility.SupportsSchedule).ToList(), policy);
+                ScheduleManager.LoadState(links, pawns, policy);
             }
         }
     }

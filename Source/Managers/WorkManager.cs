@@ -263,10 +263,11 @@ namespace BetterPawnControlForked
             //{
             //    clipboard = new List<WorkLink>(); 
             //}
+            int currentMap = Find.CurrentMap.uniqueID;
             WorkManager.clipboard.Clear();
             foreach (WorkLink link in WorkManager.links)
             {
-                if (link.zone == policy.id)
+                if (link.zone == policy.id && link.mapId == currentMap)
                 {
                     WorkManager.clipboard.Add(new WorkLink(link));
                 }
@@ -278,13 +279,22 @@ namespace BetterPawnControlForked
             Policy policy = GetActivePolicy();
             if (!WorkManager.clipboard.NullOrEmpty() && WorkManager.clipboard[0].zone != policy.id)
             {
-                WorkManager.links.RemoveAll(x => x.zone == policy.id);
+                // Paste copies of the clipboard so it can be pasted again, and only touch the current map.
+                int currentMap = Find.CurrentMap.uniqueID;
+                List<Pawn> pawns = WorkManager.Colonists().Where(PawnCompatibility.SupportsWork).ToList();
+                WorkManager.links.RemoveAll(x => x.zone == policy.id && x.mapId == currentMap);
                 foreach (WorkLink copiedLink in WorkManager.clipboard)
                 {
-                    copiedLink.zone = policy.id;
-                    WorkManager.links.Add(copiedLink);
+                    if (!pawns.Contains(copiedLink.colonist))
+                    {
+                        continue;
+                    }
+                    WorkLink pastedLink = new WorkLink(copiedLink);
+                    pastedLink.zone = policy.id;
+                    pastedLink.mapId = currentMap;
+                    WorkManager.links.Add(pastedLink);
                 }
-                WorkManager.LoadState(links, WorkManager.Colonists().Where(PawnCompatibility.SupportsWork).ToList(), policy);
+                WorkManager.LoadState(links, pawns, policy);
             }
         }
 

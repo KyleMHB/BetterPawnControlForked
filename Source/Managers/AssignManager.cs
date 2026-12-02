@@ -574,10 +574,11 @@ namespace BetterPawnControlForked
             //    clipboard = new List<AssignLink>();
             //}
 
+            int currentMap = Find.CurrentMap.uniqueID;
             AssignManager.clipboard.Clear();
             foreach (AssignLink link in AssignManager.links)
             {
-                if (link.zone == policy.id)
+                if (link.zone == policy.id && link.mapId == currentMap)
                 {
                     AssignManager.clipboard.Add(new AssignLink(link));
                 }
@@ -589,13 +590,22 @@ namespace BetterPawnControlForked
             Policy policy = GetActivePolicy();
             if (!AssignManager.clipboard.NullOrEmpty() && AssignManager.clipboard[0].zone != policy.id)
             {
-                AssignManager.links.RemoveAll(x => x.zone == policy.id);
+                // Paste copies of the clipboard so it can be pasted again, and only touch the current map.
+                int currentMap = Find.CurrentMap.uniqueID;
+                List<Pawn> pawns = AssignManager.Colonists().Where(PawnCompatibility.SupportsAssign).ToList();
+                AssignManager.links.RemoveAll(x => x.zone == policy.id && x.mapId == currentMap);
                 foreach (AssignLink copiedLink in AssignManager.clipboard)
                 {
-                    copiedLink.zone = policy.id;
-                    AssignManager.links.Add(copiedLink);
+                    if (!pawns.Contains(copiedLink.colonist))
+                    {
+                        continue;
+                    }
+                    AssignLink pastedLink = new AssignLink(copiedLink);
+                    pastedLink.zone = policy.id;
+                    pastedLink.mapId = currentMap;
+                    AssignManager.links.Add(pastedLink);
                 }
-                AssignManager.LoadState(links, AssignManager.Colonists().Where(PawnCompatibility.SupportsAssign).ToList(), policy);
+                AssignManager.LoadState(links, pawns, policy);
             }
         }
 

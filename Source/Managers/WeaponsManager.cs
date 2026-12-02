@@ -201,10 +201,11 @@ namespace BetterPawnControlForked
 
             Policy policy = GetActivePolicy();
 
+            int currentMap = Find.CurrentMap.uniqueID;
             WeaponsManager.clipboard.Clear();
             foreach (WeaponsLink link in WeaponsManager.links)
             {
-                if (link.zone == policy.id)
+                if (link.zone == policy.id && link.mapId == currentMap)
                 {
                     WeaponsManager.clipboard.Add(new WeaponsLink(link));
                 }
@@ -216,13 +217,22 @@ namespace BetterPawnControlForked
             Policy policy = GetActivePolicy();
             if (!WeaponsManager.clipboard.NullOrEmpty() && WeaponsManager.clipboard[0].zone != policy.id)
             {
-                WeaponsManager.links.RemoveAll(x => x.zone == policy.id);
+                // Paste copies of the clipboard so it can be pasted again, and only touch the current map.
+                int currentMap = Find.CurrentMap.uniqueID;
+                List<Pawn> pawns = WeaponsManager.Colonists().Where(PawnCompatibility.SupportsWeapons).ToList();
+                WeaponsManager.links.RemoveAll(x => x.zone == policy.id && x.mapId == currentMap);
                 foreach (WeaponsLink copiedLink in WeaponsManager.clipboard)
                 {
-                    copiedLink.zone = policy.id;
-                    WeaponsManager.links.Add(copiedLink);
+                    if (!pawns.Contains(copiedLink.colonist))
+                    {
+                        continue;
+                    }
+                    WeaponsLink pastedLink = new WeaponsLink(copiedLink);
+                    pastedLink.zone = policy.id;
+                    pastedLink.mapId = currentMap;
+                    WeaponsManager.links.Add(pastedLink);
                 }
-                WeaponsManager.LoadState(links, WeaponsManager.Colonists().Where(PawnCompatibility.SupportsWeapons).ToList(), policy);
+                WeaponsManager.LoadState(links, pawns, policy);
             }
         }
 
