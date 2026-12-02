@@ -213,12 +213,15 @@ python tools/bpc_test.py run bpc-work-schedule --seed 1
 
 ### Batch `bpc-fixes`
 
-Same `default` mod set. It guards the 2.9.3 fixes from the 2026-12-02 review (AUDIT-001, AUDIT-002 and AUDIT-010):
+Same `default` mod set. It guards the 2.9.3 fixes from the 2026-12-02 review (AUDIT-001, AUDIT-002 and AUDIT-010) and three 2.9.4 fixes (AUDIT-007, AUDIT-008 and AUDIT-009):
 
 - **`bpc.paste-repeat`:** copying preset 0 and pasting it into preset B, then into preset C, leaves both B and C with a link per colonist and the clipboard still on preset 0. The colonists take preset 0's priorities after each paste.
 - **`bpc.paste-map-scope`:** a preset-0 link and a preset-C link for another map id survive copy and paste. The clipboard holds only current-map links.
 - **`bpc.caravan-no-map`:** the caravan-arrival postfix throws nothing for an unspawned settlement with no map, or for the home map.
 - **`bpc.wtb-default-unset`:** the default weapons loadout id is -1 on a new colony, and a saved 0 loads back as -1.
+- **`bpc.dead-animal-links`:** a tamed animal saved under Animals preset 0 has one link, and none once it dies. The batch then saves and reloads with the dead animal gone.
+- **`bpc.assign-float-menu-drug`:** after a colonist's drug policy changes and `AssignManager.UpdateState` runs, as the float menu's close does, the preset-0 link holds the new policy. Switching to another preset and back restores it.
+- **`bpc.delete-emergency-preset`:** a Work preset that is copied and set as both emergency levels' Work preset is deleted through `WorkManager.DeletePolicy` and `AlertManager.OnPolicyDeleted`, as the delete button does. Both levels then read Auto, the clipboard is empty, and a new preset that reuses the deleted id is not picked up.
 
 The cases are mechanical. They call the Work tab's flow and the Copy and Paste methods, invoke the caravan postfix directly and set the saved default in BPC state. They don't click the UI, travel a caravan or load Weapons Tab Reborn. The other-map links use a fake map id, not a second real map.
 
@@ -233,4 +236,5 @@ python tools/bpc_test.py run bpc-fixes --seed 1
 
 - **2026-12-02, 2.9.4 working tree:** `bpc-assign`, `bpc-work-schedule` and `bpc-fixes` all passed on seed 1, mod set `default` (runs `20261202-212935-bpc-assign-s1-7d8059dc`, `20261202-212949-bpc-work-schedule-s1-d1a71efa` and `20261202-212953-bpc-fixes-s1-2126934b`). The startup section of `Player.log` held no `[BPC] Failed to apply patch` line, no BPC warning and no exception, so no patch class failed at startup under per-class patching. Classes whose `Prepare` returns false still skip silently by design. The 2.9.3 installation was backed up to `.scratch/devtests-2026-12-02/previous-runtime-2.9.3.zip` before the runtime folders were copied from the working tree.
 - **Build:** the Release build had zero warnings, 26 of 26 xUnit tests passed, and the XML, version and packaging steps produced `artifacts/BetterPawnControlForked-2.9.4.zip`. PowerShell 7 is not installed, so these steps ran under Windows PowerShell 5.1. The tab-opening, mech work-mode and policy-default regressions passed there. `ScheduleTabOpenRegressionTests.ps1` did not run because its C# fixture needs PowerShell 7's compiler. 2.9.4 does touch Schedule indirectly: the Progression: Education changes guard a patch on `ScheduleManager.LoadState`, and deleting a Schedule preset now clears its clipboard. CI on `windows-latest` has PowerShell 7 and runs the full `deploy.ps1`, including this regression, once the commits are pushed.
-- **Not covered:** none of these batches exercises a dead animal's links (AUDIT-007), a float-menu drug change on Assign (AUDIT-008) or deleting a preset used by an emergency level (AUDIT-009). Those still need the manual checks in `plan 2026-12-02.md`. The Weapons Tab Reborn and Progression: Education failure paths were checked by reading the code only, because neither mod is installed.
+- **2026-12-02, 2.9.4 (`3d1a492` plus the three new cases), run `20261202-215643-bpc-fixes-s1-ab7adba9`:** 7 of 7 passed, seed 1, no errors or warnings logged. The tamed husky had 1 link alive and 0 after death. The drug change ('Social drugs' to 'No drugs') reached the link and survived a preset round trip. The new preset reused deleted id 3, and both emergency levels read id 0 with an empty clipboard.
+- **Not covered:** these cases call the managers directly; no float menu is opened, no delete button is clicked and the emergency toggle is not pressed after the delete. They were not run against 2.9.3 to show they fail on the old code. The Weapons Tab Reborn and Progression: Education failure paths were checked by reading the code only, because neither mod is installed.

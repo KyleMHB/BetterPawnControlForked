@@ -19,6 +19,14 @@ namespace BetterPawnControlForked.DevTests;
 // - The Weapons Tab Reborn default loadout starts unset (-1), and a 0 saved by 2.9.0-2.9.2 loads as unset.
 // Mechanical setup: the Work tab's flow and the Copy/Paste buttons' methods are called directly, the caravan postfix is invoked
 // with a map parent, and the saved default is set in BPC state before a save and reload. No UI is clicked and no caravan travels.
+// 2.9.4 (plan 2026-12-02, AUDIT-007, AUDIT-008 and AUDIT-009):
+// - A tamed animal with an Animals preset link loses that link when it dies.
+// - After a float-menu change on Assign, the active preset's link holds the colonist's new drug policy, and switching presets
+//   away and back restores it.
+// - Deleting a Work preset that both emergency levels use points both levels at Auto and clears a clipboard copied from it,
+//   so a new preset that reuses the deleted id is not picked up by emergency mode.
+// Mechanical setup: AssignManager.UpdateState is called as the float menu's close does, and the delete calls
+// WorkManager.DeletePolicy then AlertManager.OnPolicyDeleted as the Manage Policies delete button does.
 public class FixesBatch : Batch
 {
     private const string PresetB = "BPC test paste B", PresetC = "BPC test paste C";
@@ -31,7 +39,28 @@ public class FixesBatch : Batch
     public override IReadOnlyList<PlannedCase> Plan { get; } = new[]
     {
         "bpc.paste-repeat", "bpc.paste-map-scope", "bpc.caravan-no-map", "bpc.wtb-default-unset",
+        "bpc.dead-animal-links", "bpc.assign-float-menu-drug", "bpc.delete-emergency-preset",
     }.Select(id => new PlannedCase(id, Levels.Mechanical)).ToArray();
+
+    private const BindingFlags AnyStatic = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+    private static readonly FieldInfo AnimalOf = AccessTools.Field(typeof(AnimalLink), "animal");
+    private static readonly FieldInfo AssignColonist = AccessTools.Field(typeof(AssignLink), "colonist");
+    private static readonly FieldInfo AssignDrug = AccessTools.Field(typeof(AssignLink), "drugPolicy");
+    private static readonly MethodInfo AssignUpdate = AccessTools.TypeByName("BetterPawnControlForked.AssignManager")
+        .GetMethod("UpdateState", AnyStatic, null, new[] { typeof(List<AssignLink>), typeof(List<Pawn>), typeof(Policy) }, null)
+        ?? throw new InvalidOperationException("AssignManager.UpdateState not found");
+    private static readonly MethodInfo WorkDelete = AccessTools.TypeByName("BetterPawnControlForked.WorkManager")
+        .GetMethod("DeletePolicy", AnyStatic, null, new[] { typeof(Policy) }, null)
+        ?? throw new InvalidOperationException("WorkManager.DeletePolicy not found");
+    private static readonly Type ResourceType = AccessTools.TypeByName("BetterPawnControlForked.Resources+Type")
+        ?? throw new InvalidOperationException("Resources.Type not found");
+    private static readonly MethodInfo OnPolicyDeleted = AccessTools.TypeByName("BetterPawnControlForked.AlertManager")
+        .GetMethod("OnPolicyDeleted", AnyStatic, null, new[] { ResourceType, typeof(int) }, null)
+        ?? throw new InvalidOperationException("AlertManager.OnPolicyDeleted not found");
+
+    private static BpcTab animals, assign;
+    private static BpcTab Animals => animals ??= new BpcTab("AnimalManager", typeof(AnimalLink));
+    private static BpcTab Assign => assign ??= new BpcTab("AssignManager", typeof(AssignLink));
 
     private static BpcTab work;
     private static BpcTab Work => work ??= new BpcTab("WorkManager", typeof(WorkLink));
@@ -117,6 +146,9 @@ public class FixesBatch : Batch
             CheckPaste(ctx, pawns, second);
         }
 
+        CheckDeleteEmergencyPreset(ctx, pawns);
+        CheckAssignFloatMenu(ctx, pawns);
+        CheckDeadAnimal(ctx, area.Min + new IntVec3(5, 0, 4));
         CheckCaravan(ctx);
         yield return Wait.Reload();
     }
@@ -175,6 +207,94 @@ public class FixesBatch : Batch
         Work.Links.Remove(foreignSource);
         Work.Links.Remove(foreignTarget);
         Work.Select(pawns, work0);
+    }
+
+    private static void CheckDeleteEmergencyPreset(BatchContext ctx, List<Pawn> pawns)
+    {
+        var work0 = Work.Find(0);
+        var doomed = Work.Add("BPC test delete D");
+        int doomedId = BpcTab.Id(doomed);
+        Work.Select(pawns, doomed);
+        Work.Copy();
+        int clipboardBefore = Work.Clipboard.Count;
+        BpcEmergency.SetPolicy(1, "work", doomed);
+        BpcEmergency.SetPolicy(0, "work", doomed);
+        Work.Select(pawns, work0);
+        ctx.Setup($"Developer added Work preset 'BPC test delete D' (id {doomedId}), copied it ({clipboardBefore} links) and set it as " +
+            "the Work preset for both emergency levels");
+
+        // The Manage Policies delete button: the manager deletes, then the emergency levels and clipboard are repaired.
+        WorkDelete.Invoke(null, new object[] { doomed });
+        OnPolicyDeleted.Invoke(null, new[] { Enum.Parse(ResourceType, "work"), (object)doomedId });
+        var reused = Work.Add("BPC test reused id");
+        int reusedId = BpcTab.Id(reused);
+        int level1 = BpcTab.Id(BpcEmergency.PolicyFor(1, "work")), level0 = BpcTab.Id(BpcEmergency.PolicyFor(0, "work"));
+
+        var c = ctx.Begin("bpc.delete-emergency-preset").Subject(pawns.ToArray());
+        c.Note($"The new preset took id {reusedId}; the deleted preset had id {doomedId}");
+        c.Step(clipboardBefore > 0, "copying the preset filled the clipboard");
+        c.Step(level1 == 0, $"emergency level 1 uses Auto after the delete (observed id {level1})");
+        c.Step(level0 == 0, $"emergency level 0 uses Auto after the delete (observed id {level0})");
+        c.Step(Work.Clipboard.Count == 0, $"the clipboard copied from the deleted preset is empty (observed {Work.Clipboard.Count} links)");
+        c.Conclude();
+
+        Work.Policies.Remove(reused);
+    }
+
+    private static void CheckAssignFloatMenu(BatchContext ctx, List<Pawn> pawns)
+    {
+        var pawn = pawns[0];
+        var assign0 = Assign.Find(0);
+        var other = Assign.Add("BPC test assign B");
+        Assign.Select(pawns, assign0);
+        var original = pawn.drugs.CurrentPolicy;
+        var changed = Current.Game.drugPolicyDatabase.AllPolicies.FirstOrDefault(d => d != original);
+        if (!Kit.Require(ctx, "bpc.assign-float-menu-drug", (changed != null, "a second drug policy exists")))
+        {
+            Assign.Policies.Remove(other);
+            return;
+        }
+
+        // The float menu on the Assign tab sets the policy; its close refreshes the active preset's links.
+        pawn.drugs.CurrentPolicy = changed;
+        AssignUpdate.Invoke(null, new object[] { (List<AssignLink>)Assign.Links, pawns, Assign.Active });
+        var link = Assign.Links.Cast<AssignLink>().FirstOrDefault(l => Zone(l) == 0 && MapOf(l) == ctx.Map.uniqueID && AssignColonist.GetValue(l) == pawn);
+        var stored = link == null ? null : (DrugPolicy)AssignDrug.GetValue(link);
+
+        Assign.Select(pawns, other);
+        Assign.Select(pawns, assign0);
+        var restored = pawn.drugs.CurrentPolicy;
+
+        var c = ctx.Begin("bpc.assign-float-menu-drug").Subject(pawn);
+        c.Note($"Developer changed {pawn.LabelShort}'s drug policy from '{original?.label}' to '{changed.label}' under Assign preset 0");
+        c.Step(link != null, "the colonist has a preset-0 Assign link");
+        c.Step(stored == changed, $"the float-menu refresh stored '{changed.label}' in the link (observed '{stored?.label}')");
+        c.Step(restored == changed, $"switching to another preset and back restored '{changed.label}' (observed '{restored?.label}')");
+        c.Conclude();
+
+        pawn.drugs.CurrentPolicy = original;
+        Assign.Select(pawns, assign0);
+        Assign.Links.Cast<AssignLink>().Where(l => Zone(l) == BpcTab.Id(other)).ToList().ForEach(l => Assign.Links.Remove(l));
+        Assign.Policies.Remove(other);
+    }
+
+    private static void CheckDeadAnimal(BatchContext ctx, IntVec3 cell)
+    {
+        var kind = DefDatabase<PawnKindDef>.GetNamedSilentFail("Husky") ?? DefDatabase<PawnKindDef>.GetNamed("Muffalo");
+        var animal = PawnGenerator.GeneratePawn(kind, Faction.OfPlayer);
+        GenSpawn.Spawn(animal, cell, ctx.Map);
+        Animals.Select(new List<Pawn> { animal }, Animals.Find(0));
+        int LinksFor() => Animals.Links.Cast<object>().Count(l => AnimalOf.GetValue(l) == animal);
+        int before = LinksFor();
+        animal.Kill(null);
+        int after = LinksFor();
+
+        var c = ctx.Begin("bpc.dead-animal-links").Subject(animal);
+        c.Note($"Developer spawned a tamed {kind.label} and saved it under Animals preset 0, then killed it");
+        c.Step(before == 1, $"the living animal has one Animals link (observed {before})");
+        c.Step(animal.Dead, "the animal is dead");
+        c.Step(after == 0, $"the dead animal has no Animals links left (observed {after})");
+        c.Conclude();
     }
 
     private static void CheckCaravan(BatchContext ctx)
