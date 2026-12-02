@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- On the Assign, Schedule and Work tabs, a pawn's settings in other presets now follow the default preset until you change them there. Changing a setting in a preset keeps your value. Setting it back to the default preset's value makes it follow again.
+- The preset menu has a "Make … follow … again" option that puts every pawn's settings in the open preset back on the default preset.
+- The preset buttons now appear in a strip at the bottom of the [LFS] UI Rethemed - Work, Schedule and Animals tabs.
+- With EPrime's WorkRoles, the preset buttons now appear at the bottom of its Work tab. Work presets save and restore each pawn's roles. For pawns with roles, WorkRoles sets the priorities, so presets no longer try to change them.
+
+### Changed
+
+- Presets from older saves keep all their values until you use the new follow option on them.
+- Switching from the default preset to another preset, including turning emergency mode on, first saves the default preset's current values.
+
 ## 2.9.4 - 2026-12-02
 
 ### Fixed

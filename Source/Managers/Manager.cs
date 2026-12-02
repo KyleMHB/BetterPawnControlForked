@@ -27,6 +27,96 @@ namespace BetterPawnControlForked
             Feature.Reset();
         }
 
+        internal static Policy DefaultPreset =>
+            policies?.FirstOrDefault(policy => policy.id == DefaultPresetInheritance.DefaultPresetId);
+
+        private static T FindDefaultLink(T link)
+        {
+            Pawn pawn = link?.LinkedPawn;
+            if (pawn == null)
+            {
+                return null;
+            }
+
+            return links.Find(candidate => candidate != null
+                && candidate.zone == DefaultPresetInheritance.DefaultPresetId
+                && candidate.mapId == link.mapId
+                && PawnCompatibility.SamePawn(candidate.LinkedPawn, pawn));
+        }
+
+        private static IEnumerable<T> PresetLinks(int zone, int mapId)
+        {
+            return links.Where(link => link != null && link.zone == zone && link.mapId == mapId).ToList();
+        }
+
+        /// <summary>
+        /// After a preset's links take the live values, records which settings still match the
+        /// default preset and so keep following it.
+        /// </summary>
+        internal static void RefreshInheritance(int zone, int mapId)
+        {
+            foreach (T link in PresetLinks(zone, mapId))
+            {
+                if (zone == DefaultPresetInheritance.DefaultPresetId)
+                {
+                    link.inheritedFromDefault = null;
+                    continue;
+                }
+
+                if (!link.tracksDefault)
+                {
+                    continue;
+                }
+
+                link.inheritedFromDefault = DefaultPresetInheritance.InheritedKeys(
+                    link.InheritableValues(), FindDefaultLink(link)?.InheritableValues());
+            }
+        }
+
+        /// <summary>Before a non-default preset is applied, copies the settings that follow the default into its links.</summary>
+        internal static void ApplyInheritance(int zone, int mapId)
+        {
+            if (zone == DefaultPresetInheritance.DefaultPresetId)
+            {
+                return;
+            }
+
+            foreach (T link in PresetLinks(zone, mapId))
+            {
+                if (!link.tracksDefault || link.inheritedFromDefault.NullOrEmpty())
+                {
+                    continue;
+                }
+
+                T defaultLink = FindDefaultLink(link);
+                if (defaultLink == null)
+                {
+                    continue;
+                }
+
+                foreach (string key in link.inheritedFromDefault)
+                {
+                    link.CopyInheritableValue(defaultLink, key);
+                }
+            }
+        }
+
+        /// <summary>Makes every setting of a non-default preset follow the default preset again.</summary>
+        internal static void ResetToDefault(int zone, int mapId)
+        {
+            if (zone == DefaultPresetInheritance.DefaultPresetId)
+            {
+                return;
+            }
+
+            foreach (T link in PresetLinks(zone, mapId))
+            {
+                link.tracksDefault = true;
+                link.inheritedFromDefault = DefaultPresetInheritance.SharedKeys(
+                    link.InheritableValues(), FindDefaultLink(link)?.InheritableValues());
+            }
+        }
+
 		internal static IEnumerable<Pawn> Colonists()
 		{
 			try

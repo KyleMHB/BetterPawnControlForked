@@ -103,6 +103,8 @@ namespace BetterPawnControlForked
                 }
 
             }
+
+            RefreshInheritance(activePolicyId, currentMap);
         }
 
         internal static bool CopySchedule(List<TimeAssignmentDef> src, List<TimeAssignmentDef> dst)
@@ -229,6 +231,7 @@ namespace BetterPawnControlForked
                 }
             }
 
+            RefreshInheritance(policy.id, currentMap);
             ScheduleManager.SetActivePolicy(policy);
         }
 
@@ -237,6 +240,7 @@ namespace BetterPawnControlForked
             List<ScheduleLink> mapLinks = null;
             List<ScheduleLink> zoneLinks = null;
             int currentMap = Find.CurrentMap.uniqueID;
+            PrepareInheritedPreset(pawns, policy, currentMap);
 
             //get all links from the current map
             mapLinks = links.FindAll(x => x.mapId == currentMap);
@@ -282,6 +286,27 @@ namespace BetterPawnControlForked
             }
 
             ScheduleManager.SetActivePolicy(policy);
+        }
+
+        /// <summary>
+        /// Leaving the default preset stores its live values first, so the preset being applied
+        /// copies current values for the settings that follow the default.
+        /// </summary>
+        private static void PrepareInheritedPreset(List<Pawn> pawns, Policy policy, int currentMap)
+        {
+            if (policy.id != CoreLogic.DefaultPresetInheritance.DefaultPresetId
+                && GetActivePolicy()?.id == CoreLogic.DefaultPresetInheritance.DefaultPresetId)
+            {
+                SaveCurrentState(pawns);
+            }
+            ApplyInheritance(policy.id, currentMap);
+        }
+
+        internal static void ResetActivePresetToDefault(List<Pawn> pawns)
+        {
+            Policy policy = GetActivePolicy();
+            ResetToDefault(policy.id, Find.CurrentMap.uniqueID);
+            LoadState(links, pawns, policy);
         }
 
         internal static void LoadState(Policy policy)
@@ -353,6 +378,7 @@ namespace BetterPawnControlForked
                     pastedLink.mapId = currentMap;
                     ScheduleManager.links.Add(pastedLink);
                 }
+                RefreshInheritance(policy.id, currentMap);
                 ScheduleManager.LoadState(links, pawns, policy);
             }
         }

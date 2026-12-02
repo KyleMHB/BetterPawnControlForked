@@ -106,6 +106,11 @@ namespace BetterPawnControlForked {
   public static List<Pawn> roster = new(); public static List<Policy> policies = new(); public static Policy active;
   public static List<Pawn> Colonists() => roster; public static Policy GetActivePolicy() => active;
   public static void SetActivePolicy(Policy policy) { active = policy; } public static void LinksCleanUp() {}
+  // Default-preset inheritance is covered elsewhere; these doubles keep the tab routes compiling.
+  public static Policy DefaultPreset => null;
+  public static void RefreshInheritance(int zone, int mapId) {}
+  static void PrepareInheritedPreset(List<Pawn> pawns, Policy policy, int mapId) {}
+  public static void ResetActivePresetToDefault(List<Pawn> pawns) {}
   __LOAD__
   __SAVE__
   __COPY__
@@ -113,7 +118,9 @@ namespace BetterPawnControlForked {
  }
  public class Opening { __OPEN__ public static void Run() { Postfix(new MainTabWindow_Schedule()); } }
  public class Closing { __CLOSE__ public static void Run() { Postfix(new MainTabWindow_Schedule()); } }
- public class Selection { __SELECT__ public static void Run(int id) {
+ public class Selection { __SELECT__
+  static void AddFollowDefaultOption(List<FloatMenuOption> list, Policy active, Policy defaultPreset, Action reset) {}
+  public static void Run(int id) {
   OpenSchedulePolicySelectMenu(ScheduleManager.links, ScheduleManager.roster);
   Find.WindowStack.Menu.Options[id].action();
  } }

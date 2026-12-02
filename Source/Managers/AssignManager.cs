@@ -235,6 +235,8 @@ namespace BetterPawnControlForked
                     Log.Warning("[BPC] Failed to save assignment state for pawn " + p.ToStringSafe() + ". " + ex.Message);
                 }
             }
+
+            RefreshInheritance(activePolicyId, currentMap);
         }
 
         internal static void CleanDeadColonists(Pawn pawn)
@@ -369,6 +371,7 @@ namespace BetterPawnControlForked
                 }
             }
 
+            RefreshInheritance(policy.id, currentMap);
             AssignManager.SetActivePolicy(policy);
         }
 
@@ -385,6 +388,7 @@ namespace BetterPawnControlForked
             }
 
             int currentMap = Find.CurrentMap.uniqueID;
+            PrepareInheritedPreset(pawns, policy, currentMap);
 
             //get all links from the current map
             List<AssignLink> mapLinks = links.FindAll(x => x != null && x.mapId == currentMap);
@@ -406,6 +410,27 @@ namespace BetterPawnControlForked
             }
 
             AssignManager.SetActivePolicy(policy);
+        }
+
+        /// <summary>
+        /// Leaving the default preset stores its live values first, so the preset being applied
+        /// copies current values for the settings that follow the default.
+        /// </summary>
+        private static void PrepareInheritedPreset(List<Pawn> pawns, Policy policy, int currentMap)
+        {
+            if (policy.id != CoreLogic.DefaultPresetInheritance.DefaultPresetId
+                && GetActivePolicy()?.id == CoreLogic.DefaultPresetInheritance.DefaultPresetId)
+            {
+                SaveCurrentState(pawns);
+            }
+            ApplyInheritance(policy.id, currentMap);
+        }
+
+        internal static void ResetActivePresetToDefault(List<Pawn> pawns)
+        {
+            Policy policy = GetActivePolicy();
+            ResetToDefault(policy.id, Find.CurrentMap.uniqueID);
+            LoadState(links, pawns, policy);
         }
 
         private static void ApplyLinkToPawn(Pawn pawn, AssignLink link)
@@ -623,6 +648,7 @@ namespace BetterPawnControlForked
                     pastedLink.mapId = currentMap;
                     AssignManager.links.Add(pastedLink);
                 }
+                RefreshInheritance(policy.id, currentMap);
                 AssignManager.LoadState(links, pawns, policy);
             }
         }

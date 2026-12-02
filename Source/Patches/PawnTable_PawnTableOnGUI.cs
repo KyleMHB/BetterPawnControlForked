@@ -21,22 +21,22 @@ namespace BetterPawnControlForked.Patches
 
             if (___def == PawnTableDefOf.Assign)
             {
-                DrawAssignBPCButtons(__instance, position, PawnCompatibility.HumanlikePolicyPawns(Find.CurrentMap).Where(PawnCompatibility.SupportsAssign).ToList());
+                DrawAssignBPCButtons(position, __instance.Size.y + 15f, PawnCompatibility.HumanlikePolicyPawns(Find.CurrentMap).Where(PawnCompatibility.SupportsAssign).ToList());
             }
 
             if (___def == PawnTableDefOf.Restrict)
             {
-                DrawSheduleBPCButtons(__instance, position, PawnCompatibility.HumanlikePolicyPawns(Find.CurrentMap).Where(PawnCompatibility.SupportsSchedule).ToList());
+                DrawSheduleBPCButtons(position, __instance.Size.y + 15f, PawnCompatibility.HumanlikePolicyPawns(Find.CurrentMap).Where(PawnCompatibility.SupportsSchedule).ToList());
             }
 
             if (___def == PawnTableDefOf.Work && !Widget_ModsAvailable.DisableBPCOnWorkTab)
             {
-                DrawWorkBPCButtons(__instance, position, PawnCompatibility.HumanlikePolicyPawns(Find.CurrentMap).Where(PawnCompatibility.SupportsWork).ToList());
+                DrawWorkBPCButtons(position, __instance.Size.y + 15f, PawnCompatibility.HumanlikePolicyPawns(Find.CurrentMap).Where(PawnCompatibility.SupportsWork).ToList());
             }
 
             if (___def == PawnTableDefOf.Animals || ___def.defName == NUMBERS_DEFNAME)
             {
-                DrawAnimalBPCButtons(__instance, position);
+                DrawAnimalBPCButtons(position, __instance.Size.y + 15f);
             }
 
             if (___def == PawnTableDefOf.Mechs)
@@ -55,7 +55,7 @@ namespace BetterPawnControlForked.Patches
             }
         }
 
-        private static void DrawWorkBPCButtons(PawnTable __instance, Vector2 position, List<Pawn> colonists)
+        internal static void DrawWorkBPCButtons(Vector2 position, float yOffset, List<Pawn> colonists)
         {
             if (WorkManager.DirtyPolicy)
             {
@@ -63,10 +63,10 @@ namespace BetterPawnControlForked.Patches
                 WorkManager.DirtyPolicy = false;
             }
 
-            DrawBPCButtons_WorkTab(position, 5f, __instance.Size.y + 15f, colonists);
+            DrawBPCButtons_WorkTab(position, 5f, yOffset, colonists);
         }
 
-        private static void DrawAnimalBPCButtons(PawnTable __instance, Vector2 position)
+        internal static void DrawAnimalBPCButtons(Vector2 position, float yOffset)
         {
             var animals = AnimalManager.Animals().ToList();
             if (AnimalManager.DirtyPolicy)
@@ -81,10 +81,10 @@ namespace BetterPawnControlForked.Patches
                 position.y += 7f;
             }
 
-            DrawBPCButtons_AnimalTab(position, 5f, __instance.Size.y + 15f);
+            DrawBPCButtons_AnimalTab(position, 5f, yOffset);
         }
 
-        private static void DrawSheduleBPCButtons(PawnTable __instance, Vector2 position, List<Pawn> colonists)
+        internal static void DrawSheduleBPCButtons(Vector2 position, float yOffset, List<Pawn> colonists)
         {
 
             if (ScheduleManager.DirtyPolicy)
@@ -98,10 +98,10 @@ namespace BetterPawnControlForked.Patches
                 position.x += 87f;
             }
 
-            DrawBPCButtons_ScheduleTab(position, 5f, __instance.Size.y + 15f, colonists);
+            DrawBPCButtons_ScheduleTab(position, 5f, yOffset, colonists);
         }
 
-        private static void DrawAssignBPCButtons(PawnTable __instance, Vector2 position, List<Pawn> colonists)
+        internal static void DrawAssignBPCButtons(Vector2 position, float yOffset, List<Pawn> colonists)
         {
             if (AssignManager.DirtyPolicy)
             {
@@ -109,7 +109,7 @@ namespace BetterPawnControlForked.Patches
                 AssignManager.DirtyPolicy = false;
             }
 
-            DrawBPCButtons_AssignTab(position, 5f, __instance.Size.y + 15f, colonists);
+            DrawBPCButtons_AssignTab(position, 5f, yOffset, colonists);
         }
 
         private static void DrawMechBPCButtons(PawnTable __instance, Vector2 position)
@@ -224,7 +224,20 @@ namespace BetterPawnControlForked.Patches
                         },
                         MenuOptionPriority.Default, null, null, 0f, null));
             }
+            AddFollowDefaultOption(list, AssignManager.GetActivePolicy(), AssignManager.DefaultPreset,
+                () => AssignManager.ResetActivePresetToDefault(pawns));
             Find.WindowStack.Add(new FloatMenu(list));
+        }
+
+        /// <summary>Offers to make every setting of the active non-default preset follow the default preset again.</summary>
+        private static void AddFollowDefaultOption(List<FloatMenuOption> list, Policy active, Policy defaultPreset, System.Action reset)
+        {
+            if (active == null || defaultPreset == null || active.id == defaultPreset.id)
+            {
+                return;
+            }
+
+            list.Add(new FloatMenuOption("BPC.FollowDefaultPreset".Translate(active.label, defaultPreset.label), () => reset()));
         }
 
         private static void DrawBPCButtons_ScheduleTab(Vector2 position, float X_ExtraSpace, float Y_ExtraSpace, List<Pawn> colonists)
@@ -303,6 +316,8 @@ namespace BetterPawnControlForked.Patches
                         },
                         MenuOptionPriority.Default, null, null, 0f, null));
             }
+            AddFollowDefaultOption(list, ScheduleManager.GetActivePolicy(), ScheduleManager.DefaultPreset,
+                () => ScheduleManager.ResetActivePresetToDefault(pawns));
             Find.WindowStack.Add(new FloatMenu(list));
         }
 
@@ -383,6 +398,8 @@ namespace BetterPawnControlForked.Patches
                         },
                         MenuOptionPriority.Default, null, null, 0f, null));
             }
+            AddFollowDefaultOption(list, WorkManager.GetActivePolicy(), WorkManager.DefaultPreset,
+                () => WorkManager.ResetActivePresetToDefault(pawns));
             Find.WindowStack.Add(new FloatMenu(list));
         }
 

@@ -25,6 +25,7 @@ namespace BetterPawnControlForked
                 this.schedule = new List<TimeAssignmentDef>(link.schedule);
             }
             this.mapId = link.mapId;
+            CopyInheritanceFrom(link);
         }
 
         public ScheduleLink(int zone, Pawn colonist, Area area, List<TimeAssignmentDef> times, int mapId)
@@ -37,6 +38,32 @@ namespace BetterPawnControlForked
                 this.schedule = new List<TimeAssignmentDef>(times);
             }
             this.mapId = mapId;
+            this.tracksDefault = true;
+        }
+
+        internal override Pawn LinkedPawn => colonist;
+
+        internal override Dictionary<string, object> InheritableValues()
+        {
+            return new Dictionary<string, object>
+            {
+                { "area", area },
+                { "schedule", schedule == null ? null : string.Join(",", GetScheduleDefNames(schedule)) },
+            };
+        }
+
+        internal override void CopyInheritableValue(Link source, string key)
+        {
+            if (!(source is ScheduleLink other))
+            {
+                return;
+            }
+
+            switch (key)
+            {
+                case "area": area = other.area; break;
+                case "schedule": schedule = other.schedule != null ? new List<TimeAssignmentDef>(other.schedule) : null; break;
+            }
         }
 
         public override string ToString()
@@ -80,6 +107,7 @@ namespace BetterPawnControlForked
                 this.schedule = new List<TimeAssignmentDef>(colonist.timetable.times);
             }
             Scribe_Values.Look<int>(ref mapId, "mapId", 0, true);
+            ExposeInheritance();
         }
 
         internal void RepairSchedule()

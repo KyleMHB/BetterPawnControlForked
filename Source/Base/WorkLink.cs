@@ -13,6 +13,9 @@ namespace BetterPawnControlForked
         internal Dictionary<string, int> settingsByDefName;
         internal Dictionary<string, string> settingsInnerByDefName;
 
+        /// <summary>EPrime's WorkRoles role list ("roleId:state:pinned;..."), or null when WorkRoles was not active.</summary>
+        internal string workRoles;
+
         public WorkLink()
         {
         }
@@ -34,7 +37,9 @@ namespace BetterPawnControlForked
             settingsInnerByDefName = link.settingsInnerByDefName != null
                 ? new Dictionary<string, string>(link.settingsInnerByDefName)
                 : new Dictionary<string, string>();
+            workRoles = link.workRoles;
             RefreshDefNames();
+            CopyInheritanceFrom(link);
         }
 
         public WorkLink(int zone, Pawn colonist, Dictionary<WorkTypeDef, int> settings, Dictionary<WorkGiverDef, List<int>> settingsInner, int mapId)
@@ -44,7 +49,82 @@ namespace BetterPawnControlForked
             this.settings = settings ?? new Dictionary<WorkTypeDef, int>();
             this.settingsInner = settingsInner ?? new Dictionary<WorkGiverDef, List<int>>();
             this.mapId = mapId;
+            this.tracksDefault = true;
             RefreshDefNames();
+        }
+
+        private const string WorkTypeKeyPrefix = "work:";
+        private const string WorkGiverKeyPrefix = "giver:";
+        private const string WorkRolesKey = "workRoles";
+
+        internal override Pawn LinkedPawn => colonist;
+
+        internal override Dictionary<string, object> InheritableValues()
+        {
+            RefreshDefNames();
+            var values = new Dictionary<string, object>();
+            foreach (var pair in settingsByDefName)
+            {
+                values[WorkTypeKeyPrefix + pair.Key] = pair.Value;
+            }
+            foreach (var pair in settingsInnerByDefName)
+            {
+                values[WorkGiverKeyPrefix + pair.Key] = pair.Value;
+            }
+            if (workRoles != null)
+            {
+                values[WorkRolesKey] = workRoles;
+            }
+            return values;
+        }
+
+        internal override void CopyInheritableValue(Link source, string key)
+        {
+            if (!(source is WorkLink other) || key == null)
+            {
+                return;
+            }
+
+            if (key == WorkRolesKey)
+            {
+                workRoles = other.workRoles;
+                return;
+            }
+
+            other.RefreshDefNames();
+            RefreshDefNames();
+            if (key.StartsWith(WorkTypeKeyPrefix))
+            {
+                string defName = key.Substring(WorkTypeKeyPrefix.Length);
+                if (!other.settingsByDefName.TryGetValue(defName, out var priority))
+                {
+                    return;
+                }
+
+                settingsByDefName[defName] = priority;
+                var workType = DefDatabase<WorkTypeDef>.GetNamedSilentFail(defName);
+                if (workType != null)
+                {
+                    settings = settings ?? new Dictionary<WorkTypeDef, int>();
+                    settings[workType] = priority;
+                }
+            }
+            else if (key.StartsWith(WorkGiverKeyPrefix))
+            {
+                string defName = key.Substring(WorkGiverKeyPrefix.Length);
+                if (!other.settingsInnerByDefName.TryGetValue(defName, out var priorities))
+                {
+                    return;
+                }
+
+                settingsInnerByDefName[defName] = priorities;
+                var workGiver = DefDatabase<WorkGiverDef>.GetNamedSilentFail(defName);
+                if (workGiver != null && other.settingsInner != null && other.settingsInner.TryGetValue(workGiver, out var inner) && inner != null)
+                {
+                    settingsInner = settingsInner ?? new Dictionary<WorkGiverDef, List<int>>();
+                    settingsInner[workGiver] = new List<int>(inner);
+                }
+            }
         }
 
         public override string ToString()
@@ -57,6 +137,7 @@ namespace BetterPawnControlForked
             Scribe_Values.Look(ref zone, "zone", 0, true);
             Scribe_References.Look(ref colonist, "colonist");
             Scribe_Values.Look(ref mapId, "mapId", 0, true);
+            Scribe_Values.Look(ref workRoles, "workRoles");
 
             if (Scribe.mode == LoadSaveMode.Saving)
             {
@@ -80,6 +161,7 @@ namespace BetterPawnControlForked
             {
                 ResolveAvailableDefs();
             }
+            ExposeInheritance();
         }
 
         private void LoadLegacyDefKeyedData()

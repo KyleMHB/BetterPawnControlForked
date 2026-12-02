@@ -56,6 +56,66 @@ Record the RimWorld build, DLC set, mod versions, result, and relevant `Player.l
 - [ ] Smoke-test Animal Tab, Numbers, WeaponsTabReborn, Misc. Robots, Assign Animal Food, and Children, School and Learning.
 - [ ] Confirm no new BPC errors, repeated warnings, stuck quests, reset priorities, or lost policies in `Player.log`.
 
+## Default-preset inheritance and tab integrations (unreleased)
+
+Ran on 2026-12-02: Release build (0 warnings, 0 errors), 26 xUnit tests, `PolicyDefaultsRegressionTests.ps1` (44 checks), `MechWorkModeRegressionTests.ps1` (16 scenarios) and the portable half of `TabStateOpenRegressionTests.ps1`, all passing under Windows PowerShell 5.1.
+
+Not run: `ScheduleTabOpenRegressionTests.ps1` (its test doubles were updated for the new calls but need PowerShell 7 to compile), the compiled-IL halves of `TabStateOpenRegressionTests.ps1` and `AssignTabOpenRegressionTests.ps1` (they need a 1.6 `Managed` folder, and the installed game cannot load them), and `deploy.ps1`.
+
+With Progression: Education, class hours live in the default preset and are removed from non-default presets on load, so a pawn with classes keeps an overridden schedule in other presets.
+
+### In-game runs, 2026-12-02
+
+RimWorld 1.7.5000 rev1275, seed 1. The working tree's runtime folders were installed after backing up the 2.9.4 installation to `.scratch/devtests-inheritance/previous-runtime-2.9.4.zip`. Every run logged 0 errors and 0 warnings.
+
+- **Existing batches on the new build:** `bpc-assign` 7 of 7, `bpc-work-schedule` 5 of 5 and `bpc-fixes` 7 of 7 passed (runs `20261202-221837-bpc-assign-s1-9543cc36`, `20261202-221850-bpc-work-schedule-s1-4cd4d9bc` and `20261202-221853-bpc-fixes-s1-bba4f2c8`).
+- **`bpc-inheritance`, mod set `default`, run `20261202-222140-bpc-inheritance-s1-a4e74dec`:** 12 of 12 passed.
+  - Assign: Battle kept its own reading policy and took the default's new outfit. A reading policy set back to the default's value followed the default's next change.
+  - Schedule: Battle kept its own area and took the default's new timetable.
+  - Work: Battle kept Hauling 4 and took the default's new second priority. That also held when Battle was opened straight from another non-default preset.
+  - The follow option put Assign, Schedule and Work back on the default's values, and Battle followed the default's next change.
+  - A preset whose links were marked as from an older save kept its values until the follow option, then followed.
+  - A pasted preset kept the copied override and followed the default for the rest. Pasting into the default left no default link marked as following.
+  - Emergency on from the default, after unsaved edits, restored those edits when turned off.
+  - After a save and reload, which settings follow, the override and an older-save preset were all unchanged.
+  - Work types a pawn can't do are not stored, so they never appear in the following list.
+- **`bpc-lfs`, mod set `lfs` (LFS Core, Schedule, Animals and Work), run `20261202-222958-bpc-lfs-s1-c9be32e3`:** 6 of 6 passed, plus screenshots.
+  - On each themed tab, the BPC row drew once per frame in the bottom strip, inside the window, and the vanilla row never drew.
+  - Closing the themed Schedule tab saved the new area into the active preset.
+  - With each LFS tab switched off in its settings, the vanilla row returned, drawn once per frame.
+- **`bpc-workroles`, mod set `workroles` (LFS Core, Schedule, Animals, Work and WorkRoles, the same combination as the player's list), run `20261202-223448-bpc-workroles-s1-5a3232a2`:** 7 of 7 passed, plus a screenshot.
+  - The default restored role 1. The no-roles preset unmanaged both pawns and restored Hauling 4 / Cleaning 1, which still held 250 ticks later.
+  - BPC's row drew once per frame at the bottom of WorkRoles' Work tab.
+  - Closing that tab saved a role change into the active preset.
+  - After a save and reload, the no-roles preset's empty role list loaded as empty, not null, and still unmanaged the pawns. The default restored each pawn's roles.
+  - A Harmony prefix on `SetPriority`, registered above WorkRoles' blocking prefix, counted 66 writes to role-managed pawns over the batch: 64 from the harness's `Kit.Worker`, none whose stack passed through BPC's DLL, and 2 from neither. BPC's only `SetPriority` call (`WorkManager.LoadPawnPriorities`) returns before it for managed pawns.
+  - WorkRoles' "manages priorities" notice appears in this batch and names Better Pawn Control Forked. The writes it counts are `Kit.Worker`'s: it sets every priority after WorkRoles has already taken the new pawn, and the dev test DLL loads inside BPC's mod folder, so WorkRoles names BPC. A probe at WorkRoles' own priority (800) saw none of these writes, because WorkRoles' prefix skips later prefixes.
+
+```powershell
+dotnet build DevTests/BetterPawnControlForked.DevTests.csproj -c Release
+python tools/bpc_test.py run bpc-inheritance --seed 1
+python tools/bpc_test.py run bpc-lfs --mods lfs --seed 1
+python tools/bpc_test.py run bpc-workroles --mods workroles --seed 1
+```
+
+The `lfs` and `workroles` sets are not in `run-all`; run them at release and after an LFS or WorkRoles update. Screenshots go to `BetterPawnControlForkedTests/screenshots` in the harness's save-data folder.
+
+The cases call the managers, the follow option and Copy/Paste directly, and open and close tabs through `MainTabsRoot`. No button in the BPC row is clicked.
+
+- [x] Assign: create preset Battle, switch to it, change one pawn's reading policy, switch back to the default, change that pawn's outfit there, then open Battle. Battle shows the new outfit and keeps its own reading policy.
+- [x] Set Battle's reading policy back to the default's value, change the default's reading policy, then reopen Battle. It now shows the default's new value.
+- [x] Repeat for one Schedule timetable and area, and one Work priority.
+- [x] "Make Battle follow Default again" in each tab's preset menu replaces every override with the default's values. (The method the option calls; the menu itself was not opened.)
+- [ ] Load a save from 2.9.4. Existing presets keep their values until the follow option is used. (Simulated by marking links as from an older save, including across a reload; a real 2.9.4 save has not been loaded.)
+- [x] Emergency on from the default preset, with edits made outside the tabs beforehand; emergency off restores those edits.
+- [x] Copy Battle and paste into a third preset, and paste into the default; check the values that follow the default. (Work only.)
+- [x] [LFS] UI Rethemed - Schedule and Animals (and Work with WorkRoles disabled): the BPC strip shows at the bottom, closing the tab saves. Toggle each LFS tab back to vanilla in its settings and confirm the vanilla row returns with no duplicate.
+- [ ] In each LFS tab and WorkRoles' Work tab, click the strip's preset button and pick a preset; the preset applies. (Manual: no test clicks the row's buttons.)
+- [x] EPrime's WorkRoles: the BPC strip shows on its Work tab. Give a pawn roles in preset A and none in preset B; switching restores the roles and, for B, the saved priorities. BPC makes no blocked `SetPriority` call.
+- [ ] In a real game with WorkRoles, switch Work presets a few times and confirm WorkRoles' "manages priorities" notice does not name Better Pawn Control Forked. (The test batch can't show this, because its own fixture triggers the notice.)
+- [x] Save and reload with a Work preset where a pawn has no WorkRoles roles; switching to it still un-manages the pawn.
+- [ ] With [LFS] UI Rethemed - Work timed priorities, note that its 250-tick reapply overrides preset priorities for pawns with a timed schedule.
+
 ## Profiling matrix
 
 Capture before and after samples for policy switching and closing a relevant pawn table. Use the same colony, camera position, active mods, and policy data for each comparison.

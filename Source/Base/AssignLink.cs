@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RimWorld;
 using Verse;
 using static BetterPawnControlForked.BetterPawnControlForkedMod;
@@ -38,6 +39,7 @@ namespace BetterPawnControlForked
             this.loadoutId = loadoutId;
             this.compositableState = compositableState;
             this.mapId = mapId;
+            this.tracksDefault = true;
             SetInventoryStockForMedicine(colonist.inventoryStock);
         }
 
@@ -56,6 +58,49 @@ namespace BetterPawnControlForked
             this.carriedMedicineThing = link.carriedMedicineThing;
             this.carriedMedicineCount = link.carriedMedicineCount;
             this.mapId = link.mapId;
+            CopyInheritanceFrom(link);
+        }
+
+        internal override Pawn LinkedPawn => colonist;
+
+        internal override Dictionary<string, object> InheritableValues()
+        {
+            return new Dictionary<string, object>
+            {
+                { "outfit", outfit },
+                { "food", foodPolicy },
+                { "drugs", drugPolicy },
+                { "reading", readingPolicy },
+                { "hostility", hostilityResponse },
+                { "medicalCare", medicinePolicy },
+                { "carriedMedicine", (carriedMedicineThing?.defName ?? string.Empty) + ":" + carriedMedicineCount },
+                { "combatExtendedLoadout", loadoutId },
+                { "compositableLoadout", compositableState },
+            };
+        }
+
+        internal override void CopyInheritableValue(Link source, string key)
+        {
+            if (!(source is AssignLink other))
+            {
+                return;
+            }
+
+            switch (key)
+            {
+                case "outfit": outfit = other.outfit; break;
+                case "food": foodPolicy = other.foodPolicy; break;
+                case "drugs": drugPolicy = other.drugPolicy; break;
+                case "reading": readingPolicy = other.readingPolicy; break;
+                case "hostility": hostilityResponse = other.hostilityResponse; break;
+                case "medicalCare": medicinePolicy = other.medicinePolicy; break;
+                case "carriedMedicine":
+                    carriedMedicineThing = other.carriedMedicineThing;
+                    carriedMedicineCount = other.carriedMedicineCount;
+                    break;
+                case "combatExtendedLoadout": loadoutId = other.loadoutId; break;
+                case "compositableLoadout": compositableState = other.compositableState; break;
+            }
         }
 
         public override string ToString()
@@ -115,6 +160,7 @@ namespace BetterPawnControlForked
             }
             Scribe_Values.Look<int>(ref compositableState, "compositableState", -1, true);
             Scribe_Values.Look<int>(ref mapId, "mapId", 0, true);
+            ExposeInheritance();
         }
 
         public void SetInventoryStockForMedicine(Pawn_InventoryStockTracker stock)

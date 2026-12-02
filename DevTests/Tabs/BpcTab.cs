@@ -62,6 +62,29 @@ internal sealed class BpcTab
         saveState.Invoke(null, new object[] { pawns });
         loadStateFull.Invoke(null, new object[] { linksProp.GetValue(null), pawns, policy });
     }
+
+    // The preset menu's "Make <preset> follow <default> again" option.
+    public void FollowDefault(List<Pawn> pawns) =>
+        (manager.GetMethod("ResetActivePresetToDefault", Static, null, new[] { typeof(List<Pawn>) }, null)
+            ?? throw new InvalidOperationException(Name + ".ResetActivePresetToDefault not found")).Invoke(null, new object[] { pawns });
+
+    public List<Link> LinksIn(int zone) => Links.Cast<Link>().Where(l => l != null && BpcLink.Zone(l) == zone).ToList();
+}
+
+// Link fields the inheritance cases read; they are internal in the release DLL.
+internal static class BpcLink
+{
+    private static readonly FieldInfo ZoneField = AccessTools.Field(typeof(Link), "zone");
+    private static readonly FieldInfo TracksField = AccessTools.Field(typeof(Link), "tracksDefault")
+        ?? throw new InvalidOperationException("Link.tracksDefault not found");
+    private static readonly FieldInfo InheritedField = AccessTools.Field(typeof(Link), "inheritedFromDefault")
+        ?? throw new InvalidOperationException("Link.inheritedFromDefault not found");
+
+    public static int Zone(Link link) => (int)ZoneField.GetValue(link);
+    public static bool Tracks(Link link) => (bool)TracksField.GetValue(link);
+    public static void SetTracks(Link link, bool value) => TracksField.SetValue(link, value);
+    public static List<string> Inherited(Link link) => (List<string>)InheritedField.GetValue(link);
+    public static string InheritedText(Link link) => Inherited(link) == null ? "null" : string.Join(",", Inherited(link));
 }
 
 // The emergency feature: AlertManager's level settings and the play-settings toggle the button and keybind call.

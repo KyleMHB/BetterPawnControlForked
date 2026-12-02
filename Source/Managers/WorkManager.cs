@@ -84,6 +84,8 @@ namespace BetterPawnControlForked
                     Log.Message("BPC: A pawn became null during work save state: " + p == null);
                 }
             }
+
+            RefreshInheritance(activePolicyId, currentMap);
         }
 
         internal static void CleanDeadColonists(Pawn pawn)
@@ -157,6 +159,7 @@ namespace BetterPawnControlForked
             List<WorkLink> mapLinks = null;
             List<WorkLink> zoneLinks = null;
             int currentMap = Find.CurrentMap.uniqueID;
+            PrepareInheritedPreset(pawns, policy, currentMap);
 
             //get all links from the current map
             mapLinks = links.FindAll(x => x.mapId == currentMap);
@@ -182,6 +185,27 @@ namespace BetterPawnControlForked
             WorkManager.SetActivePolicy(policy);
         }
 
+        /// <summary>
+        /// Leaving the default preset stores its live values first, so the preset being applied
+        /// copies current values for the settings that follow the default.
+        /// </summary>
+        private static void PrepareInheritedPreset(List<Pawn> pawns, Policy policy, int currentMap)
+        {
+            if (policy.id != CoreLogic.DefaultPresetInheritance.DefaultPresetId
+                && GetActivePolicy()?.id == CoreLogic.DefaultPresetInheritance.DefaultPresetId)
+            {
+                SaveCurrentState(pawns);
+            }
+            ApplyInheritance(policy.id, currentMap);
+        }
+
+        internal static void ResetActivePresetToDefault(List<Pawn> pawns)
+        {
+            Policy policy = GetActivePolicy();
+            ResetToDefault(policy.id, Find.CurrentMap.uniqueID);
+            LoadState(links, pawns, policy);
+        }
+
         internal static void LoadState(Policy policy)
         {
             List<Pawn> pawns = WorkManager.Colonists().Where(PawnCompatibility.SupportsWork).ToList();
@@ -190,6 +214,11 @@ namespace BetterPawnControlForked
 
         internal static void SavePawnPriorities(Pawn p, WorkLink link)
         {
+            if (Widget_WorkRoles.Available && PawnCompatibility.SupportsWork(p))
+            {
+                link.workRoles = Widget_WorkRoles.GetRoles(p);
+            }
+
             if (link.settings != null && PawnCompatibility.SupportsWork(p))
             {
                 if (link.settingsInner == null)
@@ -222,6 +251,16 @@ namespace BetterPawnControlForked
             if (!PawnCompatibility.SupportsWork(p))
             {
                 return;
+            }
+
+            if (Widget_WorkRoles.Available)
+            {
+                Widget_WorkRoles.SetRoles(p, link.workRoles);
+                if (Widget_WorkRoles.IsManaged(p))
+                {
+                    // WorkRoles derives this pawn's priorities from its roles and ignores SetPriority.
+                    return;
+                }
             }
 
             if (link.settings != null)
@@ -294,6 +333,7 @@ namespace BetterPawnControlForked
                     pastedLink.mapId = currentMap;
                     WorkManager.links.Add(pastedLink);
                 }
+                RefreshInheritance(policy.id, currentMap);
                 WorkManager.LoadState(links, pawns, policy);
             }
         }

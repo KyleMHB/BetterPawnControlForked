@@ -16,7 +16,7 @@ namespace BetterPawnControlForked.Patches
                 AssignManager.LinksCleanUp();
             }
 
-            if (__instance.GetType().Equals(typeof(MainTabWindow_Work)) || (__instance.GetType().FullName.Equals(Widget_ModsAvailable.WORKTAB_MAINTAB) && !Widget_ModsAvailable.DisableBPCOnWorkTab) || __instance.GetType().FullName.Equals(Widget_ModsAvailable.NUMBERS_MAINTAB))
+            if (__instance.GetType().Equals(typeof(MainTabWindow_Work)) || ((__instance.GetType().FullName.Equals(Widget_ModsAvailable.WORKTAB_MAINTAB) || __instance.GetType().FullName.Equals(Widget_WorkRoles.MainTabType)) && !Widget_ModsAvailable.DisableBPCOnWorkTab) || __instance.GetType().FullName.Equals(Widget_ModsAvailable.NUMBERS_MAINTAB))
             {
                 WorkManager.SaveCurrentState(WorkManager.Colonists().Where(PawnCompatibility.SupportsWork).ToList());
                 WorkManager.LinksCleanUp();

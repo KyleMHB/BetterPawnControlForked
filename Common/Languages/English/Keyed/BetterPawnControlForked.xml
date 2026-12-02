@@ -67,6 +67,7 @@
 	
 	<BPC.Copy>Copy Policy</BPC.Copy>
 	<BPC.Paste>Paste Policy</BPC.Paste>
+	<BPC.FollowDefaultPreset>Make {0} follow {1} again</BPC.FollowDefaultPreset>
 	
 	<BPC.CopySchedule>Copy Schedule</BPC.CopySchedule>
 	<BPC.PasteSchedule>Paste Schedule</BPC.PasteSchedule>

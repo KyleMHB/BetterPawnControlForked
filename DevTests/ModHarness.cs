@@ -13,6 +13,12 @@ public sealed class ModHarness : HarnessSettings
     public override string EvidenceFolder => "BetterPawnControlForkedTests";
     public override string[] RuntimeFolders => new[] { "About", "Common", "v1.6" };
     public override string[] RuntimeFiles => new[] { "LoadFolders.xml" };
-    public override IEnumerable<Batch> CreateBatches() => new Batch[] { new AssignBatch(), new WorkScheduleBatch(), new FixesBatch() };
-    public override IEnumerable<string> RunAll => new[] { "bpc-assign", "bpc-work-schedule", "bpc-fixes" };
+    public override IEnumerable<Batch> CreateBatches() => new Batch[] { new AssignBatch(), new WorkScheduleBatch(), new FixesBatch(), new InheritanceBatch(), new LfsBatch(), new WorkRolesBatch() };
+    // The bpc-lfs and bpc-workroles batches need their own mod sets; run them with --mods lfs and --mods workroles.
+    public override void OnBatchEnd()
+    {
+        LfsBatch.RestoreSettings();
+        TabUi.HideTooltips = false;
+    }
+    public override IEnumerable<string> RunAll => new[] { "bpc-assign", "bpc-work-schedule", "bpc-fixes", "bpc-inheritance" };
 }
