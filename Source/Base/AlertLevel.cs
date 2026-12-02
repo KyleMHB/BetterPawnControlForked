@@ -110,7 +110,7 @@ namespace BetterPawnControlForked
             return policy;
         }
 
-        private static List<Policy> PoliciesFor(Resources.Type type)
+        internal static List<Policy> PoliciesFor(Resources.Type type)
         {
             switch (type)
             {

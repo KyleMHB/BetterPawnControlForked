@@ -25,6 +25,53 @@ namespace BetterPawnControlForked
             }
         }
 
+        /// <summary>
+        /// Points both emergency levels away from a deleted preset and drops a clipboard copied from it.
+        /// Compares by id: the deleted Policy is already gone from its list, so resolving and
+        /// comparing references never matches.
+        /// </summary>
+        internal static void OnPolicyDeleted(Resources.Type type, int deletedId)
+        {
+            Policy fallback = AlertLevel.PoliciesFor(type).FirstOrDefault(p => p.id == 0);
+
+            foreach (AlertLevel alertLevel in alertLevelsList ?? new List<AlertLevel>())
+            {
+                if (alertLevel == null)
+                {
+                    continue;
+                }
+
+                alertLevel.settings = alertLevel.settings ?? new Dictionary<Resources.Type, Policy>();
+                alertLevel.policyIds = alertLevel.policyIds ?? new Dictionary<Resources.Type, int>();
+
+                bool storedIdMatches = alertLevel.policyIds.TryGetValue(type, out int storedId) && storedId == deletedId;
+                bool settingMatches = alertLevel.settings.TryGetValue(type, out Policy setting) && setting?.id == deletedId;
+                if (storedIdMatches || settingMatches)
+                {
+                    alertLevel.settings[type] = fallback;
+                    alertLevel.policyIds[type] = 0;
+                }
+            }
+
+            switch (type)
+            {
+                case Resources.Type.assign: ClearClipboardFrom(DataStorage.GetFeature<AssignLink>(), deletedId); break;
+                case Resources.Type.restrict: ClearClipboardFrom(DataStorage.GetFeature<ScheduleLink>(), deletedId); break;
+                case Resources.Type.work: ClearClipboardFrom(DataStorage.GetFeature<WorkLink>(), deletedId); break;
+                case Resources.Type.mech: ClearClipboardFrom(DataStorage.GetFeature<MechLink>(), deletedId); break;
+                case Resources.Type.weapons: ClearClipboardFrom(DataStorage.GetFeature<WeaponsLink>(), deletedId); break;
+            }
+        }
+
+        private static void ClearClipboardFrom<T>(FeatureState<T> feature, int deletedId) where T : Link
+        {
+            if (feature?.clipboard != null && feature.clipboard.Count > 0 && feature.clipboard[0].zone == deletedId)
+            {
+                feature.clipboard.Clear();
+                feature.showPaste = false;
+            }
+        }
+
         internal static void ForceInit()
         {
             alertLevelsList = new List<AlertLevel>();

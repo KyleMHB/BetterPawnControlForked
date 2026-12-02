@@ -282,56 +282,15 @@ namespace BetterPawnControlForked
                 {
                     switch (type)
                     {
-                        case Resources.Type.assign:
-                            AssignManager.DeletePolicy(policy);
-                            if (policy == AlertManager.GetAlertPolicy(1, type))
-                            {
-                                AlertManager.SetAlertPolicy(1, type, AssignManager.GetPolicy(0));
-                            }
-                            break;
-                        case Resources.Type.animal:
-                            AnimalManager.DeletePolicy(policy);
-                            if (policy == AlertManager.GetAlertPolicy(1, type))
-                            {
-                                AlertManager.SetAlertPolicy(1, type, AnimalManager.GetPolicy(0));
-                            }
-                            break;
-                        case Resources.Type.restrict:
-                            ScheduleManager.DeletePolicy(policy);
-                            if (policy == AlertManager.GetAlertPolicy(1, type))
-                            {
-                                AlertManager.SetAlertPolicy(1, type, ScheduleManager.GetPolicy(0));
-                            }
-                            break;
-                        case Resources.Type.work:
-                            WorkManager.DeletePolicy(policy);
-                            if (policy == AlertManager.GetAlertPolicy(1, type))
-                            {
-                                AlertManager.SetAlertPolicy(1, type, WorkManager.GetPolicy(0));
-                            }
-                            break;
-                        case Resources.Type.mech:
-                            MechManager.DeletePolicy(policy);
-                            if (policy == AlertManager.GetAlertPolicy(1, type))
-                            {
-                                AlertManager.SetAlertPolicy(1, type, MechManager.GetPolicy(0));
-                            }
-                            break;
-                        case Resources.Type.weapons:
-                            WeaponsManager.DeletePolicy(policy);
-                            if (policy == AlertManager.GetAlertPolicy(1, type))
-                            {
-                                AlertManager.SetAlertPolicy(1, type, WeaponsManager.GetPolicy(0));
-                            }
-                            break;
-                        case Resources.Type.robots:
-                            RobotManager.DeletePolicy(policy);
-                            if (policy == AlertManager.GetAlertPolicy(1, type))
-                            {
-                                AlertManager.SetAlertPolicy(1, type, RobotManager.GetPolicy(0));
-                            }
-                            break;
+                        case Resources.Type.assign: AssignManager.DeletePolicy(policy); break;
+                        case Resources.Type.animal: AnimalManager.DeletePolicy(policy); break;
+                        case Resources.Type.restrict: ScheduleManager.DeletePolicy(policy); break;
+                        case Resources.Type.work: WorkManager.DeletePolicy(policy); break;
+                        case Resources.Type.mech: MechManager.DeletePolicy(policy); break;
+                        case Resources.Type.weapons: WeaponsManager.DeletePolicy(policy); break;
+                        case Resources.Type.robots: RobotManager.DeletePolicy(policy); break;
                     }
+                    AlertManager.OnPolicyDeleted(type, policy.id);
                 }
             }
             GUI.EndGroup();
