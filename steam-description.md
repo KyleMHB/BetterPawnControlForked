@@ -2,7 +2,7 @@
 
 Better Pawn Control Forked lets you save named presets for colony policies and switch between them from RimWorld's management tabs. A preset can hold outfits, food, drugs, reading, medicine, hostility response, schedules, allowed areas, work priorities, and animal, mech, robot and supported loadout settings. Use it instead of the original, not alongside it.
 
-[b]Mod version:[/b] 2.9.4
+[b]Mod version:[/b] 2.10.0
 [b]Game versions:[/b] RimWorld 1.6 and 1.7
 [b]Languages:[/b] English, 简体中文 (Simplified Chinese), Français (French), Deutsch (German), 日本語 (Japanese), 한국어 (Korean), Polski (Polish), Русский (Russian), Español (Spanish), Español latinoamericano (Latin American Spanish)
 
