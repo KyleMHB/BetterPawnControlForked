@@ -343,6 +343,24 @@ namespace BetterPawnControlForked
                         {
                             l.outfit = p.outfits.CurrentApparelPolicy;
                         }
+                        // Capture the same fields as SaveCurrentState so a float-menu change
+                        // to these is not lost on the next preset switch.
+                        if (p.drugs != null)
+                        {
+                            l.drugPolicy = p.drugs.CurrentPolicy;
+                        }
+                        if (p.reading != null)
+                        {
+                            l.readingPolicy = p.reading.CurrentPolicy;
+                        }
+                        if (PawnCompatibility.SupportsWeapons(p) && Widget_CombatExtended.CombatExtendedAvailable)
+                        {
+                            l.loadoutId = Widget_CombatExtended.GetLoadoutId(p);
+                        }
+                        if (PawnCompatibility.SupportsWeapons(p) && Widget_CompositableLoadouts.CompositableLoadoutsAvailable)
+                        {
+                            l.compositableState = Widget_CompositableLoadouts.GetLoadoutId(p);
+                        }
                         if (Settings.saveInventoryStock && PawnCompatibility.SupportsInventoryStock(p))
                         {
                             l.SetInventoryStockForMedicine(p.inventoryStock);
