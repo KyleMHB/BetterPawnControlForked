@@ -5,7 +5,7 @@
 From the repository root, run:
 
 ```powershell
-.\deploy.ps1 -Version 2.9.3 -Configuration Release
+.\deploy.ps1 -Version 2.9.4 -Configuration Release
 ```
 
 The command restores pinned dependencies, builds the RimWorld 1.6 assembly, runs the dependency-free xUnit suite and production-source regression scripts, parses all XML, checks English translation key uniqueness, verifies version agreement, stages only allowed package files, strips PDBs, and creates a deterministic ZIP in `artifacts/`. It requires the .NET 8 SDK and PowerShell 7.
@@ -14,7 +14,7 @@ Expected result:
 
 - Release build: zero warnings and zero errors
 - Core tests: all pass
-- Package: `artifacts/BetterPawnControlForked-2.9.3.zip`
+- Package: `artifacts/BetterPawnControlForked-2.9.4.zip`
 - ZIP roots: `About`, `Common`, `v1.6`, and `LoadFolders.xml`
 - Assemblies: only `v1.6/Assemblies/BetterPawnControlForked.dll`
 
@@ -228,3 +228,9 @@ python tools/bpc_test.py run bpc-fixes --seed 1
 
 - **2026-12-02, 2.9.3 (`6dd935e`), run `20261202-191121-bpc-fixes-s1-dee6b71e`:** 4 of 4 passed, seed 1. B and C each had 2 links, clipboard zones `0,0`, and both colonists showed Hauling 1/second 3 after each paste. Both other-map links survived. The postfix threw nothing for either parent. The default loadout id was -1 on the new colony and after reloading a saved 0.
 - **Not run against 2.9.2.** The cases were written after the fixes and have not been shown to fail on the old code.
+
+### 2.9.4 robustness batch
+
+- **2026-12-02, 2.9.4 working tree:** `bpc-assign`, `bpc-work-schedule` and `bpc-fixes` all passed on seed 1, mod set `default` (runs `20261202-212935-bpc-assign-s1-7d8059dc`, `20261202-212949-bpc-work-schedule-s1-d1a71efa` and `20261202-212953-bpc-fixes-s1-2126934b`). `Player.log` held no `[BPC] Failed to apply patch` line, no BPC warning and no exception, so every patch class applied under per-class patching. The 2.9.3 installation was backed up to `.scratch/devtests-2026-12-02/previous-runtime-2.9.3.zip` before the runtime folders were copied from the working tree.
+- **Build:** the Release build had zero warnings, 26 of 26 xUnit tests passed, and the XML, version and packaging steps produced `artifacts/BetterPawnControlForked-2.9.4.zip`. PowerShell 7 is not installed, so these steps ran under Windows PowerShell 5.1. The tab-opening, mech work-mode and policy-default regressions passed there. `ScheduleTabOpenRegressionTests.ps1` did not run because its C# fixture needs PowerShell 7's compiler. No 2.9.4 change touches Schedule.
+- **Not covered:** none of these batches exercises a dead animal's links (AUDIT-007), a float-menu drug change on Assign (AUDIT-008) or deleting a preset used by an emergency level (AUDIT-009). Those still need the manual checks in `plan 2026-12-02.md`. The Weapons Tab Reborn and Progression: Education failure paths were checked by reading the code only, because neither mod is installed.

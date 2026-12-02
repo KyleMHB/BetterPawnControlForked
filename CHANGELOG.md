@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.4 - 2026-12-02
+
+### Fixed
+
+- Deleting a preset that an emergency level used now switches that level to Auto. Before, turning emergency mode off could restore the wrong preset once a new preset took the deleted one's number.
+- Deleting a preset also clears a clipboard copied from it.
+- Drug, reading and loadout changes made from a float menu on the Assign tab are now kept when you switch presets.
+- Presets drop tamed animals, robots and colonists as soon as they die, including colonists who die during a mental break or in a caravan. Dead pawns no longer cause errors when you load a save.
+- If an update to another mod breaks one of Better Pawn Control Forked's patches, only that feature stops working. The rest of the mod still loads.
+- If Weapons Tab Reborn or Progression: Education changes in a way this mod can't use, that integration turns off with one warning in the log. Before, Weapons Tab Reborn errors repeated every frame while Manage Policies was open. A Progression: Education error could stop its classes from being scheduled.
+- Fixed the spelling of the emergency mode keybinding name.
+
 ## 2.9.3 - 2026-12-02
 
 ### Fixed
