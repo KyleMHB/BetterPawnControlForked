@@ -33,7 +33,7 @@ This maintained fork supports RimWorld 1.6 and 1.7 and adds defensive handling f
 ## Usage
 
 1. Open a supported management tab: Assign, Schedule, Work, Animals, Mechs, or Weapons.
-2. Select the BPC cog to create, rename, reorder, or remove presets.
+2. Select the BPC cog to create, rename, or remove presets.
 3. Use the policy button beside the cog to choose a preset.
 4. Change RimWorld's normal controls while that preset is active. BPC records those changes when you leave the window or switch presets.
 5. Select a BPC preset when you want to apply its saved values.

@@ -18,14 +18,21 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Read mod version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$versionXml = Get-Content -Raw -LiteralPath ./About/Version.xml
+          "value=$($versionXml.VersionData.overrideVersion)" >> $env:GITHUB_OUTPUT
+
       - name: Restore, build, test, validate, and package
         shell: pwsh
-        run: ./deploy.ps1 -Version 2.9.3 -Configuration Release
+        run: ./deploy.ps1 -Version ${{ steps.version.outputs.value }} -Configuration Release
 
       - name: Inspect release archive
         shell: pwsh
         run: |
-          $archive = Get-Item ./artifacts/BetterPawnControlForked-2.9.3.zip
+          $archive = Get-Item ./artifacts/BetterPawnControlForked-${{ steps.version.outputs.value }}.zip
           if ($archive.Length -le 0) { throw "Release archive is empty." }
           $zip = [IO.Compression.ZipFile]::OpenRead($archive.FullName)
           try {

@@ -7,7 +7,7 @@
 
 	<KeyBindingDef ParentName="BaseKeyBinding">
 		<defName>BetterPawnControlForkedEmergency</defName>
-		<label>Toogle Emergency Alert</label>
+		<label>Toggle Emergency Alert</label>
 		<defaultKeyCodeA>5</defaultKeyCodeA>
 	</KeyBindingDef>
 </Defs>
