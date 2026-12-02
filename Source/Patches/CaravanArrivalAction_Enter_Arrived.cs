@@ -9,7 +9,8 @@ namespace BetterPawnControlForked
     {
         private static void Postfix(MapParent ___mapParent)
         {
-            if(___mapParent.Map.IsPlayerHome)
+            // The map parent can be without a map when the arrival does not generate one.
+            if (___mapParent?.Map != null && ___mapParent.Map.IsPlayerHome)
             {
                 AssignManager.LoadState(AssignManager.GetActivePolicy());
                 ScheduleManager.LoadState(ScheduleManager.GetActivePolicy());   
