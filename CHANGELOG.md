@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.9.3 - 2026-12-02
+
+### Fixed
+
+- Fixed Schedule reopening so colonist areas and timetables edited through other interfaces remain in effect. Explicit preset actions still apply saved values.
+- Fixed a cyclic load-order error when sorting a modlist with Achtung!, Vehicle Map Framework and Progression: Education. Better Pawn Control Forked no longer needs to load after Progression: Education.
+- Pasting a copied preset into a second preset no longer strips the settings from the first one you pasted into. Copy and paste now affect only the pawns on the map you are viewing.
+- With Weapons Tab Reborn, the default loadout button shows Weapons Tab Reborn's default loadout again. Saves from 2.9.0 to 2.9.2 pick up the correct default when loaded.
+- Fixed an error when a caravan enters a site that has no map.
+
+### Internal
+
+- Emergency mode records the ids of the presets it stores when switched on, matching the other emergency save paths.
+
 ## 2026-10-23
 
 ### Fixed
@@ -11,13 +25,6 @@
 ### Changed
 
 - Added RimWorld 1.7 compatibility while retaining 1.6 support.
-
-## Unreleased
-
-### Fixed
-
-- Fixed Schedule reopening so colonist areas and timetables edited through other interfaces remain in effect. Explicit preset actions still apply saved values.
-- Fixed a cyclic load-order error when sorting a modlist with Achtung!, Vehicle Map Framework and Progression: Education. Better Pawn Control Forked no longer needs to load after Progression: Education.
 
 ## 2.9.2 - 2026-10-06
 
