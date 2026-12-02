@@ -56,7 +56,7 @@ namespace BetterPawnControlForked
             Scribe_References.Look(ref state.defaultSlaveFoodPolicy, "DefaultSlaveFoodPolicy");
             Scribe_References.Look(ref state.defaultSlaveDrugPolicy, "DefaultSlaveDrugPolicy");
             Scribe_References.Look(ref state.defaultSlaveReadingPolicy, "DefaultSlaveReadingPolicy");
-            Scribe_Values.Look(ref state.defaultLoadoutId, "DefaultWeaponsLoadout", 0, true);
+            Scribe_Values.Look(ref state.defaultLoadoutId, "DefaultWeaponsLoadout", -1, true);
 
             Scribe_Collections.Look(ref state.assign.policies, "AssignPolicies", LookMode.Deep);
             Scribe_Collections.Look(ref state.assign.links, "AssignLinks", LookMode.Deep);
@@ -92,6 +92,11 @@ namespace BetterPawnControlForked
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 MigrateLoadedState();
+                // 2.9.0-2.9.2 saved 0 when no default was chosen; treat it as unset.
+                if (state.defaultLoadoutId == 0)
+                {
+                    state.defaultLoadoutId = -1;
+                }
                 RestorePolicyDefaults();
             }
         }

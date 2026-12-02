@@ -71,7 +71,8 @@ namespace BetterPawnControlForked
         internal FoodPolicy defaultSlaveFoodPolicy;
         internal DrugPolicy defaultSlaveDrugPolicy;
         internal ReadingPolicy defaultSlaveReadingPolicy;
-        internal int defaultLoadoutId;
+        // -1 means no default chosen yet; the dialog then asks Weapons Tab Reborn for its default.
+        internal int defaultLoadoutId = -1;
         internal int alertLevel;
         internal List<AlertLevel> alertLevels = new List<AlertLevel>();
         internal int lastMapId = -1;
