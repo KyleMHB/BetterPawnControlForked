@@ -12,6 +12,7 @@ namespace BetterPawnControlForked
     public static class Widget_WeaponsTabReborn
     {
         private static bool init = false;
+        private static bool failureLogged;
 
         private static Type loadoutDictionary;
         private static MethodInfo setLoadoutId;
@@ -80,18 +81,34 @@ namespace BetterPawnControlForked
             if (!init)
                 return;
 
+            // -1 is stored when the link was saved while the integration was off; there is nothing to apply.
             if (loadoutID == -1)
-                throw new ArgumentException("[BPC] LoadoutID is argument is invalid. It should not be the default value '-1'");
+                return;
 
-            setLoadoutId.Invoke(null, new object[] { pawn, loadoutID });
+            try
+            {
+                setLoadoutId.Invoke(null, new object[] { pawn, loadoutID });
+            }
+            catch (Exception exception)
+            {
+                Disable("loadout apply failed", exception);
+            }
         }
 
         public static int GetLoadoutId(Pawn pawn)
-        {            
+        {
             if (!init)
                 return -1;
 
-            return (int) getLoadoutId.Invoke(null, new object[] { pawn });
+            try
+            {
+                return (int) getLoadoutId.Invoke(null, new object[] { pawn });
+            }
+            catch (Exception exception)
+            {
+                Disable("loadout read failed", exception);
+                return -1;
+            }
         }
 
         public static string GetLoadoutNameById(int loadoutId)
@@ -99,7 +116,15 @@ namespace BetterPawnControlForked
             if (!init)
                 return "error";
 
-            return (string) getLoadoutNameById.Invoke(null, new object[] { loadoutId });
+            try
+            {
+                return (string) getLoadoutNameById.Invoke(null, new object[] { loadoutId });
+            }
+            catch (Exception exception)
+            {
+                Disable("loadout name read failed", exception);
+                return "error";
+            }
         }
 
         public static Dictionary<string, int> GetWeaponsLoadoutsDatabase()
@@ -107,7 +132,28 @@ namespace BetterPawnControlForked
             if (!init)
                 return null;
 
-            return (Dictionary<string, int>) getWeaponsLoadoutsDatabase.Invoke(null, new object[] { });
+            try
+            {
+                return (Dictionary<string, int>) getWeaponsLoadoutsDatabase.Invoke(null, new object[] { });
+            }
+            catch (Exception exception)
+            {
+                Disable("loadout list read failed", exception);
+                return null;
+            }
+        }
+
+        private static void Disable(string reason, Exception exception)
+        {
+            init = false;
+            if (failureLogged)
+            {
+                return;
+            }
+
+            failureLogged = true;
+            Log.Warning("[BPC] Weapons Tab Reborn integration disabled: " + reason
+                + (exception == null ? string.Empty : ". " + exception.GetBaseException().Message));
         }
 
         public static int GetDefaultLoadoutId()
