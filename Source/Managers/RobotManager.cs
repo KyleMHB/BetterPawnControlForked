@@ -184,7 +184,7 @@ namespace BetterPawnControlForked
 
         internal static void LinksCleanUp()
         {
-            RobotManager.links.RemoveAll(x => x.robot == null || x.robot.Faction == null);
+            RobotManager.links.RemoveAll(x => PawnCompatibility.IsGone(x.robot) || x.robot.Faction == null);
         }
     }
 }

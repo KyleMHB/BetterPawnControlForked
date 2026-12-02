@@ -1,4 +1,5 @@
 using HarmonyLib;
+using RimWorld;
 using Verse;
 
 namespace BetterPawnControlForked.Patches
@@ -8,7 +9,10 @@ namespace BetterPawnControlForked.Patches
     {
         static void Postfix(Pawn ___pawn)
         {
-            if (___pawn.IsPlayerControlled || ___pawn.IsColonyMech || ___pawn.IsPrisonerOfColony)
+            // IsPlayerControlled misses tamed animals, robots and colonists who die
+            // in a mental state or a caravan; the faction is still set during SetDead.
+            Faction playerFaction = PawnCompatibility.PlayerFaction;
+            if ((playerFaction != null && ___pawn.Faction == playerFaction) || ___pawn.IsPrisonerOfColony)
             {
                 AssignManager.CleanDeadColonists(___pawn);
                 ScheduleManager.CleanDeadColonists(___pawn);

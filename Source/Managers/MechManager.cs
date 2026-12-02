@@ -98,7 +98,7 @@ namespace BetterPawnControlForked
         {
             for (int i = MechManager.links.Count - 1; i >= 0; i--)
             {
-                if (MechManager.links[i].mech == null || MechManager.links[i].mech.Faction == null)
+                if (PawnCompatibility.IsGone(MechManager.links[i].mech) || MechManager.links[i].mech.Faction == null)
                 {
                     MechManager.links.RemoveAt(i);
                 }

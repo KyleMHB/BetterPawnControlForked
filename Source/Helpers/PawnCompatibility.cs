@@ -29,6 +29,12 @@ namespace BetterPawnControlForked
                 .ToList();
         }
 
+        // A dead pawn keeps its faction, so faction checks alone do not drop its links.
+        internal static bool IsGone(Pawn pawn)
+        {
+            return pawn == null || pawn.Dead || pawn.Destroyed || pawn.Discarded;
+        }
+
         internal static bool IsHumanlikePolicyPawn(Pawn pawn)
         {
             if (pawn == null || pawn.Destroyed || pawn.Dead)

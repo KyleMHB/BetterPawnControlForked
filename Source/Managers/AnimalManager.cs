@@ -114,7 +114,7 @@ namespace BetterPawnControlForked
         {
             for (int i = AnimalManager.links.Count - 1; i >= 0; i--)
             {
-                if (AnimalManager.links[i].animal == null || AnimalManager.links[i].animal.Faction == null)
+                if (PawnCompatibility.IsGone(AnimalManager.links[i].animal) || AnimalManager.links[i].animal.Faction == null)
                 {
                     AnimalManager.links.RemoveAt(i);
                 }
