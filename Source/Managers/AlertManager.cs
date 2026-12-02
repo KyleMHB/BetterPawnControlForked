@@ -160,7 +160,10 @@ namespace BetterPawnControlForked
                     if (Widget_ModsAvailable.MiscRobotsAvailable)
                     {
                         alertLevel.settings.SetOrAdd(Resources.Type.robots, RobotManager.GetActivePolicy());
-                    }                        
+                    }
+
+                    // Keep the saved ids in step with the policies just stored, like the other SaveState overloads.
+                    alertLevel.RefreshPolicyIds();
                 }
             }
             catch (NullReferenceException)
