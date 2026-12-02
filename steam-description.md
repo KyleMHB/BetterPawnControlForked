@@ -1,68 +1,61 @@
-[h1]Description[/h1]
-Better Pawn Control Forked adds named presets for colony policies. Save different assignments, schedules, work priorities, areas, animal settings, mech settings, and supported loadouts, then switch between them from RimWorld's management tabs.
+[b]Unofficial continuation of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=1541460369]Better Pawn Control[/url] by VouLT for RimWorld 1.6 and 1.7. Please report problems here, not to the original author.[/b]
 
-This maintained fork supports RimWorld 1.6 and 1.7 and adds defensive handling for heavily modded colonies. Version 2.9.2 preserves external policy changes when opening Assign, Animals and Mechs, synchronizes BPC and vanilla colonist defaults, and adds an option to leave mech work modes to WVC - Work Modes.
+Better Pawn Control Forked lets you save named presets for colony policies and switch between them from RimWorld's management tabs. A preset can hold outfits, food, drugs, reading, medicine, hostility response, schedules, allowed areas, work priorities, and animal, mech, robot and supported loadout settings. Use it instead of the original, not alongside it.
 
-[b]Use the original Better Pawn Control or this fork, not both.[/b]
+[b]Mod version:[/b] 2.9.4
+[b]Game versions:[/b] RimWorld 1.6 and 1.7
+[b]Languages:[/b] English, 简体中文 (Simplified Chinese), Français (French), Deutsch (German), 日本語 (Japanese), 한국어 (Korean), Polski (Polish), Русский (Russian), Español (Spanish), Español latinoamericano (Latin American Spanish)
 
-[h1]Features[/h1]
+[h2]Changes from the original[/h2]
+
 [list]
-[*]Presets for outfits, food, drugs, reading, medicine, hostility response, schedules, allowed areas, and work priorities.
-[*]Work Tab extended priorities and custom work-type handling when Work Tab is available.
-[*]Animal, mech, robot, and supported loadout presets.
-[*]Default policies for new colonists, prisoners, and slaves.
-[*]An emergency toggle and keybind for applying configured presets together.
-[*]Schema migration for original Better Pawn Control and pre-2.9 fork saves.
-[*]Policy and pawn-link transfers between maps, including gravship moves.
-[*]Optional Progression: Education and Outfit Stands Plus Forked support.
+[*]Runs on RimWorld 1.7 as well as 1.6.
+[*]Presets keep working in heavily modded colonies. Custom work types are handled, and work types a removed mod leaves behind are skipped instead of breaking the preset.
+[*]Presets drop colonists, animals and robots as soon as they die.
+[*]If an optional integration such as Weapons Tab Reborn changes in a way the mod can't use, that integration turns off with one warning instead of repeating errors.
+[*]Support for Progression: Education, Outfit Stands Plus Forked and WVC - Work Modes.
 [/list]
 
-[h1]How to Use[/h1]
+If the original works for your mod list, you don't need to switch.
+
+[h2]How to use[/h2]
+
 [list=1]
-[*]Open the Assign, Schedule, Work, Animals, Mechs, or Weapons tab.
+[*]Open the Assign, Schedule, Work, Animals, Mechs or Weapons tab.
 [*]Select the BPC cog to create or manage presets for that tab.
-[*]Choose a preset with the policy button beside the cog.
-[*]Change RimWorld's normal controls while the preset is active.
-[*]Select a BPC preset whenever you want to apply its saved values.
+[*]Pick a preset with the policy button beside the cog.
 [/list]
 
-Opening Assign, Animals or Mechs alone does not reapply saved values. Explicit preset selection and emergency mode still apply saved presets.
+Changes you make with RimWorld's normal controls stay until you pick a preset again. Opening Assign, Animals or Mechs does not reapply the saved values.
 
-[h1]Settings and Configuration[/h1]
-Use RimWorld's mod settings for defaults, emergency behavior, and optional integrations. Use the BPC cog menus in the supported management tabs to manage presets.
+[h2]Also included[/h2]
 
-[h1]Requirements and Dependencies[/h1]
 [list]
-[*]RimWorld 1.6 and 1.7.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077]Harmony[/url].
+[*]Default policies for new colonists, prisoners and slaves.
+[*]An emergency toggle and keybind that applies the presets you configured for every tab at once.
+[*]Extended work priorities and custom work types when Work Tab is installed.
+[*]Policies and pawn links carry over between maps, including gravship moves.
 [/list]
 
-[h1]Compatibility, Load Order, and Save Migration[/h1]
+Defaults, emergency behaviour and integrations are under Options > Mod settings.
+
+[h2]Requirements and compatibility[/h2]
+
 [list]
-[*][b]Original mod:[/b] Do not enable Better Pawn Control and Better Pawn Control Forked together. The packages are marked incompatible, and the fork disables its patches if both are forced active.
-[*][b]Load order:[/b] Load Harmony first. The mod metadata places this fork after supported integration mods when required.
-[*][b]Optional integrations:[/b] Work Tab, Combat Extended, Compositable Loadouts, FSF Complex Jobs, Progression: Education, Defensive Positions Forked, and Outfit Stands Plus Forked.
-[*][b]Save migration:[/b] Version 2.9 and later migrate original-mod and older-fork data to schema 2.
-[*][b]Removed definitions:[/b] Missing work types and work givers are skipped without blocking the rest of a preset. Temporarily unavailable optional-mod records are retained.
+[*]RimWorld 1.6 or 1.7 and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077]Harmony[/url].
+[*]Load after Harmony. The mod's load order places it after the integration mods it supports: Work Tab, Combat Extended, Compositable Loadouts, FSF Complex Jobs, Progression: Education, Defensive Positions Forked and Outfit Stands Plus Forked.
+[*]Better Pawn Control is marked incompatible. If both are forced active, the fork disables its own patches.
+[*]Saves from the original mod and older versions of the fork are migrated when loaded. Work types and work givers that no longer exist are skipped, and the rest of the preset still applies.
 [/list]
 
-[h1]Fork History[/h1]
-Better Pawn Control was created by VouLT. The original supports RimWorld 1.6; this fork is maintained for mod lists that need more defensive handling around custom work types, nonstandard pawn trackers, schedules, optional integrations, and apparel jobs.
+[h2]Credits[/h2]
 
-Compared with the original, this fork adds capability-based pawn handling, resilient work and schedule data, stable policy-ID migration, gravship transfer fixes, Progression: Education support, and guarded Outfit Stands Plus Forked integration. If the original works for your mod list, you do not need to switch.
+Original contributors and translators remain credited. Progression: Education support is based on Machado's BetterPawnControl ProgressionEducation Patch.
 
-[h1]Credits[/h1]
-Original Better Pawn Control by VouLT. This fork is maintained by KyleMHB. Original contributors and translators remain credited for the project this fork is based on.
-
-Progression: Education support is based on Machado's BetterPawnControl ProgressionEducation Patch.
-
-[h1]License[/h1]
 This fork inherits the original Better Pawn Control MIT license.
 
-
-[h1]Links[/h1]
+[h2]Links[/h2]
 [url=https://discord.gg/jSdyTbSYWQ][img]https://img.shields.io/badge/Join_the_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white[/img][/url]
-Support me on Ko-fi. This does not imply endorsement by the original authors.
 
 [url=https://ko-fi.com/I7L525WMJ6][img]https://img.shields.io/badge/Support_me_on_Ko--fi-72a4f2?style=for-the-badge&logo=kofi&logoColor=white[/img][/url]
 [url=https://github.com/KyleMHB/BetterPawnControlForked][img]https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white[/img][/url]
@@ -71,9 +64,6 @@ Support me on Ko-fi. This does not imply endorsement by the original authors.
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=1541460369]Original Better Pawn Control on Steam Workshop[/url]
 [*][url=https://github.com/voult2/BetterPawnControl]Original source repository[/url]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3673605975]BetterPawnControl ProgressionEducation Patch[/url]
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3714050938]Cargo Containers Expanded[/url]
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3710884766]Everything Has Quality Reforked[/url]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3724312502]Gear Up and Go Reforked[/url]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3724311713]Outfit Stands Plus Forked[/url]
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3712317437]Stats Forked[/url]
 [/list]
