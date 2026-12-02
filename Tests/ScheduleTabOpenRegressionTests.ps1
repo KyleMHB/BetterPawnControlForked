@@ -101,6 +101,7 @@ namespace BetterPawnControlForked {
    NUMBERS_DEFNAME = "numbersAnimals", WEAPONSTAB_MAINTAB = "weapons", AIROBOTX2_MAINTAB = "robots";
   public static bool DisableBPCOnWorkTab, WTBAvailable, MiscRobotsAvailable;
  }
+ public static class Widget_WorkRoles { public const string MainTabType = "WorkRoles.UI.MainTabWindow_WorkRoles"; }
  public class ScheduleManager {
   public static bool showPaste; public static List<ScheduleLink> links = new(), clipboard = new();
   public static List<Pawn> roster = new(); public static List<Policy> policies = new(); public static Policy active;

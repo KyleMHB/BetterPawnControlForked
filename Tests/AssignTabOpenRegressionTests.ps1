@@ -60,12 +60,10 @@ if ($null -eq $selectionMethod) {
 }
 
 $selectionMethods = @($selectionMethod)
-$selectionCallbackName = '<OpenAssignPolicySelectMenu>b__0'
+# Compiler-generated lambda names shift when the menu gains another lambda, so check every one in the method.
 foreach ($nestedType in $uiPatchType.GetNestedTypes([Reflection.BindingFlags]'NonPublic')) {
-    $selectionCallback = $nestedType.GetMethod($selectionCallbackName, [Reflection.BindingFlags]'Static,Instance,NonPublic')
-    if ($null -ne $selectionCallback) {
-        $selectionMethods += $selectionCallback
-    }
+    $selectionMethods += $nestedType.GetMethods([Reflection.BindingFlags]'Static,Instance,NonPublic,DeclaredOnly') |
+        Where-Object { $_.Name.StartsWith('<OpenAssignPolicySelectMenu>b__') }
 }
 
 $selectionCalls = @()
