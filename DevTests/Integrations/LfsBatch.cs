@@ -30,7 +30,7 @@ public class LfsBatch : Batch
     public override int SegmentCount => 1;
     public override int MapSize => 75;
     public override IReadOnlyList<PlannedCase> Plan { get; } =
-        new[] { "lfs.ready" }.Concat(Tabs.Select(t => t.Case)).Concat(new[] { "lfs.schedule-close-saves", "lfs.vanilla-fallback" })
+        new[] { "lfs.ready" }.Concat(Tabs.Select(t => t.Case)).Concat(new[] { "lfs.schedule-close-saves", "lfs.strip-click", "lfs.vanilla-fallback" })
             .Select(id => new PlannedCase(id, Levels.Mechanical))
             .Concat(new[] { new PlannedCase("lfs.screenshots", Levels.Evidence) }).ToArray();
 
@@ -115,6 +115,27 @@ public class LfsBatch : Batch
             else TabUi.Close();
             yield return Wait.Frames(2);
         }
+
+        // The strip's preset button on the themed Schedule tab: pressing it and choosing a preset applies that preset.
+        var scheduleTab = new BpcTab("ScheduleManager", typeof(ScheduleLink));
+        var battle = scheduleTab.Add("BPC lfs Battle");
+        var start = scheduleTab.Active;
+        UiClick.Install();
+        TabUi.Open("Schedule");
+        yield return Wait.Frames(8);
+        var sc = ctx.Begin("lfs.strip-click").Subject(pawns.ToArray());
+        UiClick.Text(start.label);
+        yield return Wait.Frames(8);
+        sc.Step(UiClick.Menu != null, $"pressing the strip's preset button opened the preset menu ({UiClick.OptionLabels(UiClick.Menu)})");
+        sc.Step(UiClick.Choose("BPC lfs Battle"), "chose 'BPC lfs Battle'");
+        sc.Step(scheduleTab.Active == battle, $"Battle is the active Schedule preset ({scheduleTab.Active.label})");
+        UiClick.Text(battle.label);
+        yield return Wait.Frames(8);
+        sc.Step(UiClick.Choose(start.label), $"pressed the button again and chose '{start.label}'");
+        sc.Step(scheduleTab.Active == start, $"'{start.label}' is active again");
+        sc.Conclude();
+        TabUi.Close();
+        yield return Wait.Frames(2);
 
         // Each LFS tab switched back to vanilla: the vanilla row returns and the strip is not drawn.
         foreach (var tab in Tabs)

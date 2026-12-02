@@ -13,12 +13,17 @@ public sealed class ModHarness : HarnessSettings
     public override string EvidenceFolder => "BetterPawnControlForkedTests";
     public override string[] RuntimeFolders => new[] { "About", "Common", "v1.6" };
     public override string[] RuntimeFiles => new[] { "LoadFolders.xml" };
-    public override IEnumerable<Batch> CreateBatches() => new Batch[] { new AssignBatch(), new WorkScheduleBatch(), new FixesBatch(), new InheritanceBatch(), new LfsBatch(), new WorkRolesBatch() };
-    // The bpc-lfs and bpc-workroles batches need their own mod sets; run them with --mods lfs and --mods workroles.
+    public override IEnumerable<Batch> CreateBatches() => new Batch[] { new AssignBatch(), new WorkScheduleBatch(), new FixesBatch(), new InheritanceBatch(), new UiBatch(), new UpgradeBatch(), new LifecycleBatch(), new LfsBatch(), new WorkRolesBatch(), new LoadOrderBatch() };
+    // The bpc-lfs, bpc-workroles and bpc-loadorder batches need their own mod sets; run them with --mods lfs, --mods workroles
+    // and --mods loadorder.
     public override void OnBatchEnd()
     {
         LfsBatch.RestoreSettings();
         TabUi.HideTooltips = false;
+        UiClick.Disarm();
+        UiClick.CloseMenus();
+        LegacySave.Armed = false;
+        ForcedPatchFailure.Target = null;
     }
-    public override IEnumerable<string> RunAll => new[] { "bpc-assign", "bpc-work-schedule", "bpc-fixes", "bpc-inheritance" };
+    public override IEnumerable<string> RunAll => new[] { "bpc-assign", "bpc-work-schedule", "bpc-fixes", "bpc-inheritance", "bpc-ui", "bpc-upgrade", "bpc-lifecycle" };
 }

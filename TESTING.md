@@ -47,7 +47,7 @@ Record the RimWorld build, DLC set, mod versions, result, and relevant `Player.l
 - [ ] Create non-default policies in every tab, perform gravship takeoff and landing, and confirm active selections and emergency state survive.
 - [ ] Test two home maps plus a temporary encounter and confirm no unrelated state migration.
 - [ ] Remove an optional integration, save, restore it, and verify its presets return.
-- [ ] Delete presets assigned to both emergency levels and confirm fallback to policy 0.
+- [x] Delete presets assigned to both emergency levels and confirm fallback to policy 0. (Work presets: `bpc-fixes` through the manager, `ui.delete-button` through Manage Policies' delete button.)
 - [ ] Work Tab with FSF Complex Jobs.
 - [ ] Outfit Stands Plus Forked with Defensive Positions Forked.
 - [ ] Combat Extended loadout save and apply.
@@ -100,19 +100,50 @@ python tools/bpc_test.py run bpc-workroles --mods workroles --seed 1
 
 The `lfs` and `workroles` sets are not in `run-all`; run them at release and after an LFS or WorkRoles update. Screenshots go to `BetterPawnControlForkedTests/screenshots` in the harness's save-data folder.
 
-The cases call the managers, the follow option and Copy/Paste directly, and open and close tabs through `MainTabsRoot`. No button in the BPC row is clicked.
+The `bpc-inheritance` cases call the managers, the follow option and Copy/Paste directly, and open and close tabs through `MainTabsRoot`. The batches below click the buttons.
+
+### Click, upgrade, lifecycle and load-order runs, 2026-12-02 (2.10.0)
+
+RimWorld 1.7.5026 rev1164, seed 1, the 2.10.0 build. `bpc-ui`, `bpc-upgrade` and `bpc-lifecycle` are in `run-all`; `bpc-loadorder` needs its own mod set. A click is a Harmony postfix on `Widgets.ButtonTextWorker` or `WidgetRow.ButtonIcon` that reports one press during a real draw, so the code behind the button runs as it does for a mouse click. A menu option is chosen through `FloatMenuOption.Chosen`, then the menu closes, which runs BPC's `PostClose` patch.
+
+- **`bpc-ui`, mod set `default`, run `20261202-233948-bpc-ui-s1-890abd3d`:** 7 of 7 passed.
+  - The preset button in the Assign, Schedule and Work rows opens the preset menu, and choosing a preset applies it. The follow option in the menu puts a preset back on the default's values.
+  - Assign's drug-policy dropdown sets the colonist's policy and saves it into the active preset.
+  - Manage Policies' delete button removes a Work preset used by both emergency levels and copied to the clipboard. Both levels fall back to id 0 and the clipboard empties.
+  - The play-settings emergency button turns emergency on with level 1's Work preset, and pressing it again brings back the default and its priorities.
+- **`bpc-upgrade`, mod set `default`, run `20261202-234003-bpc-upgrade-s1-19f2704d`:** 4 of 4 passed. Between saving and loading, the batch rewrites the save into 2.9.2's format: it removes every `tracksDefault`, `inheritedFromDefault` and `workRoles` entry, and turns the default loadout id -1 back into 0. The old preset's links load as not following the default, keep their outfit, area and priorities, and emergency level 1 still points at it. The follow option then puts the preset on the default's values, and a second save and reload keeps that. This is not the real 2.9.2 binary: the harness only runs the working tree, so the save comes from 2.10.0 and is stripped back.
+- **`bpc-lifecycle`, mod set `default`, run `20261202-234007-bpc-lifecycle-s1-150fc0df`:** 3 of 3 passed. A colonist who dies during a psychotic wander, and one who dies in a caravan off the map, each lose their 6 links. For patch isolation, the batch removes every BPC patch and runs BPC's patch loop again (copied from `Widget_ModsAvailable`'s static constructor with a Harmony reverse patch) while a test prefix makes one class, `TrainingCardUtility_DrawTrainingCard`, throw. BPC logs one "Failed to apply patch" error for that class and applies the other 23. Dead-pawn cleanup still works afterwards, and all 24 classes are applied again for later batches. The forced error is the run's only logged error.
+- **`bpc-lfs`, run `20261202-234044-bpc-lfs-s1-67c420ec`:** 7 of 7 passed. The new `lfs.strip-click` case presses the preset button in the themed Schedule tab's strip, chooses Battle, then the default again; each applies.
+- **`bpc-workroles`, run `20261202-234114-bpc-workroles-s1-d624f544`:** 9 of 9 passed.
+  - `wr.strip-click` uses the strip on WorkRoles' Work tab to switch to the no-roles preset and back; each colonist's roles come back.
+  - `wr.notice-not-bpc` switches presets three times, 120 ticks apart, after the setup notices are closed. Nothing wrote a priority for a role-managed colonist, WorkRoles' watcher saw no blocked write from BPC, and no notice named Better Pawn Control. As a control, a priority write from the test DLL reached the watcher, which resolved it to Better Pawn Control Forked (the test DLL loads inside BPC's mod folder), so the check would catch a real write.
+- **`bpc-loadorder`, mod set `loadorder` (Harmony, Core, the five DLCs, Vanilla Expanded Framework, Vehicle Framework, BPC, Achtung!, Vehicle Map Framework, Progression: Education), run `20261202-234132-bpc-loadorder-s1-e32870d9`:** 4 of 4 passed.
+  - The game's own sorter reports no cycle, and BPC loads before Achtung!. This still holds with a temporary rule that puts Vehicle Map Framework before Progression: Education, standing in for the mods players have that chain them.
+  - As a control, adding 2.9.2's rule (BPC after Progression: Education) gives "There is a cyclic mod dependency starting with Better Pawn Control Forked."
+  - BPC's patch on Progression: Education's `TimeAssignmentUtility.SetPawnSchedules` is attached. Class schedules themselves were not exercised.
+
+```powershell
+python tools/bpc_test.py run bpc-ui bpc-upgrade bpc-lifecycle --seed 1
+python tools/bpc_test.py run bpc-loadorder --mods loadorder --seed 1
+```
+
+Build the test DLL with `dotnet build` (above) before a run; `run` deploys the last build and does not rebuild it.
+
+If every run sits at the main menu without starting and `Player.log` shows "Tried loading mod with the same packageId multiple times: KyleMHB.BetterPawnControlForked", a second copy of the mod (for example a numbered Workshop copy in `RimWorld/Mods`) is loading instead of the dev folder, so the test runner never starts. On 2026-12-02, seven numbered copies of the author's Workshop mods appeared in `RimWorld/Mods` at 23:10 and were moved to `E:/Steam/steamapps/common/RimWorld-numbered-mods-backup-20261202`.
+
+Still not covered by any batch: a save written by the real 2.9.2 or 2.9.4 binary, [LFS] UI Rethemed - Work timed priorities, Weapons Tab Reborn (not installed), the player's own save and full mod list, and the strip buttons on the themed Work and Animals tabs.
 
 - [x] Assign: create preset Battle, switch to it, change one pawn's reading policy, switch back to the default, change that pawn's outfit there, then open Battle. Battle shows the new outfit and keeps its own reading policy.
 - [x] Set Battle's reading policy back to the default's value, change the default's reading policy, then reopen Battle. It now shows the default's new value.
 - [x] Repeat for one Schedule timetable and area, and one Work priority.
 - [x] "Make Battle follow Default again" in each tab's preset menu replaces every override with the default's values. (The method the option calls; the menu itself was not opened.)
-- [ ] Load a save from 2.9.4. Existing presets keep their values until the follow option is used. (Simulated by marking links as from an older save, including across a reload; a real 2.9.4 save has not been loaded.)
+- [ ] Load a save from 2.9.4. Existing presets keep their values until the follow option is used. (`bpc-upgrade` loads a 2.10.0 save stripped to 2.9.2's format and passes; a save written by the real 2.9.2 or 2.9.4 binary has not been loaded.)
 - [x] Emergency on from the default preset, with edits made outside the tabs beforehand; emergency off restores those edits.
 - [x] Copy Battle and paste into a third preset, and paste into the default; check the values that follow the default. (Work only.)
 - [x] [LFS] UI Rethemed - Schedule and Animals (and Work with WorkRoles disabled): the BPC strip shows at the bottom, closing the tab saves. Toggle each LFS tab back to vanilla in its settings and confirm the vanilla row returns with no duplicate.
-- [ ] In each LFS tab and WorkRoles' Work tab, click the strip's preset button and pick a preset; the preset applies. (Manual: no test clicks the row's buttons.)
+- [ ] In each LFS tab and WorkRoles' Work tab, click the strip's preset button and pick a preset; the preset applies. (`lfs.strip-click` covers the themed Schedule tab and `wr.strip-click` WorkRoles' Work tab; the themed Work and Animals strips are not clicked.)
 - [x] EPrime's WorkRoles: the BPC strip shows on its Work tab. Give a pawn roles in preset A and none in preset B; switching restores the roles and, for B, the saved priorities. BPC makes no blocked `SetPriority` call.
-- [ ] In a real game with WorkRoles, switch Work presets a few times and confirm WorkRoles' "manages priorities" notice does not name Better Pawn Control Forked. (The test batch can't show this, because its own fixture triggers the notice.)
+- [x] With WorkRoles, switch Work presets a few times and confirm WorkRoles' "manages priorities" notice does not name Better Pawn Control Forked. (`wr.notice-not-bpc`, after closing the notices the fixture triggers; not yet seen in the player's own game.)
 - [x] Save and reload with a Work preset where a pawn has no WorkRoles roles; switching to it still un-manages the pawn.
 - [ ] With [LFS] UI Rethemed - Work timed priorities, note that its 250-tick reapply overrides preset priorities for pawns with a timed schedule.
 

@@ -75,6 +75,36 @@ internal static class ManagedWriteProbe
     }
 }
 
+// WorkRoles' own record of blocked priority writes: each call to PrioritySetWatcher.OnBlockedSetPriority, with whether BPC's
+// production DLL is on the stack, and each mod ResolveCallingMod names (the mod its notice would blame).
+internal static class WorkRolesWatcherProbe
+{
+    public static int Blocked, BlockedFromBpc;
+    public static readonly List<string> Resolved = new();
+    private static bool installed;
+
+    public static void Install()
+    {
+        if (installed) return;
+        var watcher = AccessTools.TypeByName("WorkRoles.PrioritySetWatcher") ?? throw new InvalidOperationException("WorkRoles.PrioritySetWatcher not found");
+        var harmony = new Harmony(RimWorldDevTests.Harness.Settings.HarmonyId + ".wrwatcher");
+        harmony.Patch(AccessTools.Method(watcher, "OnBlockedSetPriority"), prefix: new HarmonyMethod(AccessTools.Method(typeof(WorkRolesWatcherProbe), nameof(BlockedPrefix))));
+        harmony.Patch(AccessTools.Method(watcher, "ResolveCallingMod"), postfix: new HarmonyMethod(AccessTools.Method(typeof(WorkRolesWatcherProbe), nameof(ResolvedPostfix))));
+        installed = true;
+    }
+
+    public static void Reset() { Blocked = BlockedFromBpc = 0; Resolved.Clear(); }
+
+    private static void BlockedPrefix()
+    {
+        Blocked++;
+        var production = typeof(WorkLink).Assembly;
+        if (new System.Diagnostics.StackTrace().GetFrames()?.Any(f => f.GetMethod()?.DeclaringType?.Assembly == production) == true) BlockedFromBpc++;
+    }
+
+    private static void ResolvedPostfix(ModContentPack __result) => Resolved.Add(__result?.Name ?? "none");
+}
+
 // Expected behaviour (CHANGELOG "Unreleased"; TESTING.md "Default-preset inheritance and tab integrations"):
 // - BPC never writes a priority for a pawn WorkRoles manages.
 // - With EPrime's WorkRoles, BPC's preset row appears once at the bottom of WorkRoles' Work tab.
@@ -95,7 +125,7 @@ public class WorkRolesBatch : Batch
     public override int SegmentCount => 2;
     public override int MapSize => 75;
     public override IReadOnlyList<PlannedCase> Plan { get; } =
-        new[] { "wr.ready", "wr.roles-per-preset", "wr.work-tab-strip", "wr.close-saves", "wr.no-roles-reload", "wr.roles-reload", "wr.no-managed-writes" }
+        new[] { "wr.ready", "wr.roles-per-preset", "wr.work-tab-strip", "wr.close-saves", "wr.strip-click", "wr.notice-not-bpc", "wr.no-roles-reload", "wr.roles-reload", "wr.no-managed-writes" }
             .Select(id => new PlannedCase(id, Levels.Mechanical))
             .Concat(new[] { new PlannedCase("wr.screenshot", Levels.Evidence) }).ToArray();
 
@@ -205,6 +235,64 @@ public class WorkRolesBatch : Batch
             .Expect("savedRolesDefault", $"{r2}:0:0 | {r1}:0:0").Observe("savedRolesDefault", savedAfterClose)
             .Check(savedAfterClose == $"{r2}:0:0 | {r1}:0:0", "closing WorkRoles' Work tab did not save the pawns' roles into the active preset");
         ctx.Begin("wr.screenshot").Evidence(shot).Observe("file", shot).Check(true, "");
+
+        // The strip's preset button on WorkRoles' Work tab: pressing it and choosing a preset applies that preset.
+        UiClick.Install();
+        TabUi.Open("Work");
+        yield return Wait.Frames(8);
+        var sc = ctx.Begin("wr.strip-click").Subject(pawns.ToArray());
+        UiClick.Text(Work.Active.label);
+        yield return Wait.Frames(8);
+        sc.Step(UiClick.Menu != null, $"pressing the strip's preset button opened the preset menu ({UiClick.OptionLabels(UiClick.Menu)})");
+        sc.Step(UiClick.Choose("BPC test no roles"), "chose 'BPC test no roles'");
+        yield return Wait.Ticks(250);
+        sc.Step(Work.Active == wB && pawns.All(p => WorkRolesApi.Roles(p) == "none"), $"the no-roles preset is active and the colonists have no roles ({Describe(pawns, State)})");
+        UiClick.Text(Work.Active.label);
+        yield return Wait.Frames(8);
+        sc.Step(UiClick.Choose(w0.label), $"pressed the button again and chose '{w0.label}'");
+        yield return Wait.Ticks(60);
+        string backRoles = Describe(pawns, p => WorkRolesApi.Roles(p));
+        sc.Step(backRoles == $"{pawns[0].LabelShort} {r2}; {pawns[1].LabelShort} {r1}", $"the default gave back each colonist's roles ({backRoles})");
+        sc.Conclude();
+        TabUi.Close();
+        yield return Wait.Frames(2);
+
+        // WorkRoles' notice names the mod behind a blocked priority write. Switching presets must not cause one from BPC.
+        // A notice from the fixture's own setup writes may still be open; close it so the window starts clean.
+        var setupNotices = Find.WindowStack.Windows.OfType<Dialog_MessageBox>().ToList();
+        foreach (var box in setupNotices) box.Close(doCloseSound: false);
+        yield return Wait.Frames(2);
+        WorkRolesWatcherProbe.Install();
+        WorkRolesWatcherProbe.Reset();
+        int managedBefore = ManagedWriteProbe.ManagedWrites;
+        for (int i = 0; i < 3; i++)
+        {
+            Work.Select(pawns, wB);
+            yield return Wait.Ticks(120);
+            Work.Select(pawns, w0);
+            yield return Wait.Ticks(120);
+        }
+        int blocked = WorkRolesWatcherProbe.Blocked, fromBpc = WorkRolesWatcherProbe.BlockedFromBpc, managedWindow = ManagedWriteProbe.ManagedWrites - managedBefore;
+        string resolved = string.Join(", ", WorkRolesWatcherProbe.Resolved.Distinct());
+        bool noticeShown = Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Any(d => d.text.ToString().Contains("Better Pawn Control"));
+        // Positive control: a priority write from this test DLL, which sits in BPC's folder, to a role-managed pawn.
+        var managedPawn = pawns.First(p => WorkRolesApi.IsManaged(p));
+        var active = DefDatabase<WorkTypeDef>.AllDefsListForReading.FirstOrDefault(d => !managedPawn.WorkTypeIsDisabled(d) && managedPawn.workSettings.GetPriority(d) > 0);
+        if (active != null) managedPawn.workSettings.SetPriority(active, 0);
+        int controlBlocked = WorkRolesWatcherProbe.Blocked - blocked;
+        string controlResolved = string.Join(", ", WorkRolesWatcherProbe.Resolved.Skip(WorkRolesWatcherProbe.Resolved.Count - Math.Min(controlBlocked, WorkRolesWatcherProbe.Resolved.Count)));
+        yield return Wait.Ticks(300);
+        var controlNotice = Find.WindowStack.Windows.OfType<Dialog_MessageBox>().ToList();
+        var nc = ctx.Begin("wr.notice-not-bpc").Subject(pawns.ToArray());
+        nc.Note($"Closed {setupNotices.Count} message box(es) left from setup before the window");
+        nc.Note("Switched between the default (roles) and the no-roles preset three times, 120 ticks apart");
+        nc.Step(managedWindow == 0, $"nothing wrote a priority for a role-managed colonist while presets switched ({managedWindow} writes)");
+        nc.Step(fromBpc == 0, $"WorkRoles' watcher saw no blocked write from BPC ({blocked} blocked writes in all, {fromBpc} from BPC; resolved: {(resolved == "" ? "none" : resolved)})");
+        nc.Step(!noticeShown, "no notice naming Better Pawn Control appeared");
+        nc.Step(active != null && controlBlocked > 0, $"control: a write from the test DLL to {managedPawn.LabelShort}'s {active?.defName} reached the watcher ({controlBlocked} blocked; resolved: {controlResolved})");
+        nc.Note($"After the control write, open message boxes: {controlNotice.Count}");
+        nc.Conclude();
+        foreach (var box in controlNotice) box.Close(doCloseSound: false);
 
         ctx.Remember("pawns", string.Join(",", pawns.Select(p => p.ThingID)));
         ctx.Remember("second", second.defName);

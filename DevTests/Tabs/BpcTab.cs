@@ -36,7 +36,7 @@ internal sealed class BpcTab
 
     public List<Policy> Policies => (List<Policy>)policiesProp.GetValue(null);
     public Policy Active => (Policy)getActive.Invoke(null, null);
-    public static int Id(Policy policy) => (int)PolicyId.GetValue(policy);
+    public static int Id(Policy policy) => policy == null ? -1 : (int)PolicyId.GetValue(policy);
     public Policy Find(int id) => Policies.FirstOrDefault(p => Id(p) == id);
 
     public Policy Add(string label)
@@ -109,8 +109,13 @@ internal static class BpcEmergency
     public static bool OnAlert => (bool)OnAlertProp.GetValue(null);
     public static Policy PolicyFor(int level, string type) => (Policy)GetAlert.Invoke(null, new[] { level, Type(type) });
 
-    // The Manage Policies dialog's emergency menu option for one tab.
-    public static void SetPolicy(int level, string type, Policy policy) => SaveLevel.Invoke(null, new[] { level, Type(type), policy });
+    // The Manage Policies dialog's emergency menu option for one tab. The dialog reads the level first, which creates the
+    // emergency levels in a new colony; SaveState alone does nothing until they exist.
+    public static void SetPolicy(int level, string type, Policy policy)
+    {
+        PolicyFor(level, type);
+        SaveLevel.Invoke(null, new[] { level, Type(type), policy });
+    }
 
     public static void TurnOn() => On.Invoke(null, new object[] { null });
     public static void TurnOff() => Off.Invoke(null, new object[] { null });
