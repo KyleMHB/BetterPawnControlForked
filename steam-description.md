@@ -13,7 +13,8 @@ Better Pawn Control Forked lets you save named presets for colony policies and s
 [*]Presets keep working in heavily modded colonies. Custom work types are handled, and work types a removed mod leaves behind are skipped instead of breaking the preset.
 [*]Presets drop colonists, animals and robots as soon as they die.
 [*]If an optional integration such as Weapons Tab Reborn changes in a way the mod can't use, that integration turns off with one warning instead of repeating errors.
-[*]Support for Progression: Education, Outfit Stands Plus Forked and WVC - Work Modes.
+[*]On the Assign, Schedule and Work tabs, other presets follow the default preset until you change a pawn's setting in them. The preset menu can put a preset back on the default.
+[*]Support for Progression: Education, Outfit Stands Plus Forked, WVC - Work Modes, [LFS] UI Rethemed and EPrime's WorkRoles.
 [/list]
 
 If the original works for your mod list, you don't need to switch.
@@ -35,6 +36,7 @@ Changes you make with RimWorld's normal controls stay until you pick a preset ag
 [*]An emergency toggle and keybind that applies the presets you configured for every tab at once.
 [*]Extended work priorities and custom work types when Work Tab is installed.
 [*]Policies and pawn links carry over between maps, including gravship moves.
+[*]With [LFS] UI Rethemed, the preset buttons sit in a strip at the bottom of its Work, Schedule and Animals tabs. With WorkRoles, they sit at the bottom of its Work tab, and Work presets save each pawn's roles.
 [/list]
 
 Defaults, emergency behaviour and integrations are under Options > Mod settings.
