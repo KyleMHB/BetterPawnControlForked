@@ -39,13 +39,17 @@ public class LoadOrderBatch : Batch
     private static List<Dialog_MessageBox> Boxes => Find.WindowStack.Windows.OfType<Dialog_MessageBox>().ToList();
 
     // Runs the game's sorter; returns the cycle message it showed, or null. The original order is restored.
-    private static string Sort(out string order)
+    private static string Sort(out string order) => Sort(out order, out _);
+
+    // bpcFirst: in the sorted order, before it is put back, BPC loads before Achtung!.
+    private static string Sort(out string order, out bool bpcFirst)
     {
         var saved = new List<string>(ActiveMods);
         var before = Boxes;
         ModsConfig.TrySortMods();
         var shown = Boxes.Except(before).ToList();
         order = $"BPC {IndexOf(Bpc)}, Achtung {IndexOf(Achtung)}, VMF {IndexOf(Vmf)}, Education {IndexOf(Education)}";
+        bpcFirst = IndexOf(Bpc) < IndexOf(Achtung);
         foreach (var box in shown) box.Close(doCloseSound: false);
         ActiveMods = saved;
         return shown.Count == 0 ? null : string.Join(" / ", shown.Select(b => b.text.ToString()));
@@ -63,9 +67,9 @@ public class LoadOrderBatch : Batch
         ctx.Setup("Active: " + string.Join(", ", ModsConfig.ActiveModsInLoadOrder.Select(m => m.PackageId)));
 
         var c = ctx.Begin("lo.sort-current");
-        string cycle = Sort(out string order);
+        string cycle = Sort(out string order, out bool bpcFirst);
         c.Step(cycle == null, $"sorting the mod list reports no cycle ({cycle ?? "no message"})");
-        c.Step(IndexOf(Bpc) < IndexOf(Achtung), $"BPC loads before Achtung! ({order})");
+        c.Step(bpcFirst, $"in the sorted order, BPC loads before Achtung! ({order})");
         c.Conclude();
 
         // The chain other mods add, Vehicle Map Framework before Progression: Education.

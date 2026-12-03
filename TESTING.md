@@ -131,13 +131,59 @@ Build the test DLL with `dotnet build` (above) before a run; `run` deploys the l
 
 If every run sits at the main menu without starting and `Player.log` shows "Tried loading mod with the same packageId multiple times: KyleMHB.BetterPawnControlForked", a second copy of the mod (for example a numbered Workshop copy in `RimWorld/Mods`) is loading instead of the dev folder, so the test runner never starts. On 2026-12-02, seven numbered copies of the author's Workshop mods appeared in `RimWorld/Mods` at 23:10 and were moved to `E:/Steam/steamapps/common/RimWorld-numbered-mods-backup-20261202`.
 
-Still not covered by any batch: a save written by the real 2.9.2 or 2.9.4 binary, [LFS] UI Rethemed - Work timed priorities, Weapons Tab Reborn (not installed), the player's own save and full mod list, and the strip buttons on the themed Work and Animals tabs.
+### Saves from the published 2.9.2, 2026-12-02
+
+The Workshop item holds 2.9.2; 2.9.3 and 2.9.4 were never published, so 2.10.0 meets 2.9.2 saves. The DLL committed at `0310faf` is byte-identical to the Workshop copy (SHA-256 `73c1b53d…427bd`).
+
+1. In a git worktree at `0310faf`, batch `bpc-seed292` (kept in `.scratch/real292/Seed292Batch.cs`, compiled against the 2.9.2 DLL) built the colony and saved it twice through the runner's reloads, run `20261202-235127-bpc-seed292-s1-c498dbc7`. The 2.9.2 runtime folders were copied into the installed mod for that run and the 2.10.0 install restored from a zip afterwards.
+2. The two saves were copied to `real292/emergency-off.rws` and `real292/emergency-on.rws` in the harness's evidence folder. Neither holds a `tracksDefault` entry.
+3. `bpc-real292` (2.10.0, not in `run-all`, skips without the saves) swaps each save in during a runner reload and keeps the runner's identity value. Run `20261202-235406-bpc-real292-s1-7a068155`: 5 of 5 passed, 0 errors and 0 warnings.
+   - Both colonists, the three Old presets and their links loaded. The active presets were as saved, including Work's non-default Old, and the colonists had Old's priorities.
+   - Old's links loaded as not following the default. Each preset still gave its saved values when opened.
+   - Emergency level 1 still pointed at Old for Work and Assign.
+   - The follow option worked on Old, and a later default change reached it; Assign's Old kept its own values. A 2.10.0 save and reload kept all of that.
+   - The save made with emergency on loaded with emergency on and level 1's presets active. Turning it off brought back the presets from before.
+   - The clipboard is empty after a load. Neither version saves it, so this is expected.
+
+```powershell
+python tools/bpc_test.py run bpc-real292 --seed 1
+```
+
+### The author's "Kyle Prog" mod list, 2026-12-03
+
+Mod set built from the saved list `ModLists/Kyle Prog.rml` (its `<ids>`, the list the game activates), with the player's 410 mod settings files. It was a temporary set, not committed. Changes from the saved list:
+
+- BPC's `_steam` entry became the dev folder's id, because the Workshop copy is 2.9.2 and has no test runner.
+- Eight mods the list names but that aren't installed were dropped, as the game drops them.
+- Blueprint Material Debt was dropped: it needs HugsLib, which the list lacks, and the harness won't launch an unmet dependency.
+- The order is the one Load Them Last wrote on the first launch. It moves 21 mods and restarts the game, which the harness can't follow.
+
+1,567 mods load. BPC is third from last, after Achtung!, which breaks BPC's load-before-Achtung! rule; the game only warns about that. One launch ran ten batches. Apart from the failure `life.patch-isolation` forces, no error came from BPC. The startup errors the summary counts against BPC are another mod printing the whole mod list.
+
+WorkRoles is in this list. When a colony starts or loads it seeds roles and gives the colonists role sets, and from then on it owns their work priorities: the priorities a test sets don't stay (for example Hauling 2 / Cleaning 2 after setting 1 / 3). Every failure and skip below is a work-priority check. BPC 2.10.0 leaves priorities of role-managed colonists to WorkRoles by design, and `bpc-workroles` covers that path.
+
+| Batch | Result | Notes |
+|---|---|---|
+| `bpc-assign` | 7 of 7 | |
+| `bpc-ui` | 7 of 7 | Every click case, including the Work menu, Manage Policies' delete and the emergency button. |
+| `bpc-lifecycle` | 3 of 3 | All 24 patch classes apply with this list; isolation works. |
+| `bpc-workroles` | 9 of 9 | Role switching, the strip click and no notice naming BPC, with the full list. |
+| `bpc-fixes` | 5 pass, 2 skipped | The skipped paste cases need priorities to hold. |
+| `bpc-work-schedule` | 1 pass, 4 skipped | Same. |
+| `bpc-inheritance` | 3 pass, 9 skipped | Same; the Assign and Schedule inheritance cases passed. |
+| `bpc-upgrade` | 1 pass, 3 failed | Outfits and areas were right in every failed step; only the priorities were WorkRoles'. |
+| `bpc-loadorder` | 4 of 4 | Run `20261203-000812-bpc-loadorder-s1-9718844d`. The game's sorter finds no cycle in the whole list, and in the sorted order BPC (349) loads before Achtung! (350). With 2.9.2's rule added back, it reports "There is a cyclic mod dependency starting with Achtung!". The first run's failure here was a test bug: the check read positions after the test had restored the original order. It was fixed and rerun on both `loadorder` (run `20261203-000747-bpc-loadorder-s1-32b9dc72`) and this list. |
+| `bpc-real292` | 0 of 5 | Presets, active selections, links and emergency levels loaded as saved; the priorities were WorkRoles' (Hauling 3 / Cleaning 2). The save also comes from a three-mod game, so loading it into this list logs hundreds of faction-relation errors that name the test colony. |
+
+Runs `20261202-235634-bpc-assign-s1-13258aaa` and `20261203-000234` to `20261203-000536` (one per batch).
+
+Still not covered by any batch: a save from 2.9.1 or earlier, [LFS] UI Rethemed - Work timed priorities, Weapons Tab Reborn (not installed), the player's own save, and the strip buttons on the themed Work and Animals tabs.
 
 - [x] Assign: create preset Battle, switch to it, change one pawn's reading policy, switch back to the default, change that pawn's outfit there, then open Battle. Battle shows the new outfit and keeps its own reading policy.
 - [x] Set Battle's reading policy back to the default's value, change the default's reading policy, then reopen Battle. It now shows the default's new value.
 - [x] Repeat for one Schedule timetable and area, and one Work priority.
 - [x] "Make Battle follow Default again" in each tab's preset menu replaces every override with the default's values. (The method the option calls; the menu itself was not opened.)
-- [ ] Load a save from 2.9.4. Existing presets keep their values until the follow option is used. (`bpc-upgrade` loads a 2.10.0 save stripped to 2.9.2's format and passes; a save written by the real 2.9.2 or 2.9.4 binary has not been loaded.)
+- [x] Load a save from the published 2.9.2. Existing presets keep their values until the follow option is used. (`bpc-real292`, with saves written by the Workshop 2.9.2 DLL. 2.9.3 and 2.9.4 were never published.)
 - [x] Emergency on from the default preset, with edits made outside the tabs beforehand; emergency off restores those edits.
 - [x] Copy Battle and paste into a third preset, and paste into the default; check the values that follow the default. (Work only.)
 - [x] [LFS] UI Rethemed - Schedule and Animals (and Work with WorkRoles disabled): the BPC strip shows at the bottom, closing the tab saves. Toggle each LFS tab back to vanilla in its settings and confirm the vanilla row returns with no duplicate.
