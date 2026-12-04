@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
 	<name>Better Pawn Control Forked</name>
-	<author>KyleMHB</author>
+	<author>kylosu</author>
 	<modVersion>2.10.0</modVersion>
 	<supportedVersions>
 		<li>1.6</li>
 		<li>1.7</li>
 	</supportedVersions>
 	<packageId>KyleMHB.BetterPawnControlForked</packageId>
-	<url>https://github.com/KyleMHB/BetterPawnControlForked</url>
+	<url>https://github.com/kylosu/BetterPawnControlForked</url>
 	<description>Bulk-manage RimWorld pawn policies for outfits, schedules, work, animals, mechs, and supported integrations.</description>
 	<modDependencies>
 		<li>
